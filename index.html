@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#061626" />
+    <title>Jarvis Command Center</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell" aria-label="مركز قيادة جارفس">
+      <section class="stage" id="stage" aria-label="لوحة جارفس التفاعلية">
+        <img class="reference-image" src="./assets/jarvis-background.png" alt="الصورة المرجعية لتصميم Jarvis Command Center" />
+
+        <div class="truth-chip" aria-live="polite">
+          <span class="truth-dot"></span>
+          <span>واجهة محلية · الأنظمة قيد الربط</span>
+        </div>
+        <div class="clock-chip" aria-live="polite">
+          <span id="live-date"></span>
+          <strong id="live-time"></strong>
+        </div>
+        <div class="preview-note">الصورة خلفية مرجعية؛ الأرقام والنصوص المطبوعة عليها للعرض وليست قياسات من جهازك</div>
+
+        <div class="hotspots" id="hotspots" aria-label="أزرار لوحة التحكم"></div>
+        <button class="search-hotspot" id="search-open" type="button" aria-label="فتح البحث" title="بحث على الويب">
+          <span class="sr-only">بحث على الويب</span>
+        </button>
+
+        <div class="mic-indicator" id="mic-indicator" hidden>
+          <span class="mic-pulse"></span>
+          <span id="mic-message" aria-live="polite">الاستماع المحلي متوقف</span>
+          <button id="mic-stop" type="button">إيقاف</button>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <div class="dialog-layer" id="dialog-layer" hidden>
+        <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <header class="dialog-header">
+            <div>
+              <p class="dialog-kicker">JARVIS · COMMAND CENTER</p>
+              <h1 id="dialog-title"></h1>
+            </div>
+            <button class="icon-button" id="dialog-close" type="button" aria-label="إغلاق">×</button>
+          </header>
+          <div class="dialog-content" id="dialog-content"></div>
+          <footer class="dialog-footer" id="dialog-footer"></footer>
+        </section>
+      </div>
+    </main>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
+
