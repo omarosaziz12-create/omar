@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 20192)
-Total output lines: 1255
-
 (() => {
   const stage = document.getElementById('stage');
   const hotspotsRoot = document.getElementById('hotspots');
@@ -30,6 +27,11 @@ Total output lines: 1255
   let screenModelTimer = null;
   let visionModelReady = false;
   let isDescribingScreen = false;
+  let clapStream = null;
+  let clapContext = null;
+  let clapAnalyser = null;
+  let clapFrame = 0;
+  let lastClapAt = 0;
   const localTasks = loadLocalCollection('tasks');
   const localEvents = loadLocalCollection('events');
   const localWorkflows = loadLocalCollection('workflows');
@@ -205,6 +207,70 @@ Total output lines: 1255
     dialogLayer.hidden = true;
     dialogContent.replaceChildren();
     dialogFooter.replaceChildren();
+  }
+
+  function stopClapWake() {
+    if (clapFrame) cancelAnimationFrame(clapFrame);
+    clapFrame = 0;
+    clapAnalyser = null;
+    clapStream?.getTracks().forEach(track => track.stop());
+    clapStream = null;
+    if (clapContext && clapContext.state !== 'closed') clapContext.close().catch(() => {});
+    clapContext = null;
+  }
+
+  async function toggleClapWake(button) {
+    if (clapStream) {
+      stopClapWake();
+      if (button) button.textContent = 'تفعيل الاستيقاظ بالتصفيق';
+      sayToast('أُوقف رصد التصفيق.');
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+      sayToast('رصد التصفيق غير مدعوم في هذا المتصفح.');
+      return;
+    }
+    try {
+      clapStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      clapContext = new AudioContext();
+      clapAnalyser = clapContext.createAnalyser();
+      clapAnalyser.fftSize = 512;
+      clapAnalyser.smoothingTimeConstant = 0;
+      clapContext.createMediaStreamSource(clapStream).connect(clapAnalyser);
+      if (button) button.textContent = 'إيقاف رصد التصفيق';
+      if (localSpeechReadyLanguage === selectedVoiceLanguage() && !voiceEnabled) startLocalMic();
+      setMicMessage('جارفس جاهز؛ قل «Jarvis» أو صفّق مرة واحدة.');
+      micIndicator.hidden = false;
+      sayToast('رصد التصفيق يعمل محليًا بعد إذنك للميكروفون.');
+      const samples = new Uint8Array(clapAnalyser.fftSize);
+      const detect = () => {
+        if (!clapAnalyser) return;
+        clapAnalyser.getByteTimeDomainData(samples);
+        let energy = 0;
+        for (const sample of samples) { const value = (sample - 128) / 128; energy += value * value; }
+        const rms = Math.sqrt(energy / samples.length);
+        const now = performance.now();
+        if (rms > 0.28 && now - lastClapAt > 900) {
+          lastClapAt = now;
+          if (voiceEnabled) {
+            awaitingCommand = true;
+            setMicMessage('سمعت التصفيق، تفضل.');
+            speakJarvis(activeVoiceLanguage === 'en-US' ? 'Yes, I am listening.' : 'نعم، تفضل.');
+            clearTimeout(commandTimeout);
+            commandTimeout = setTimeout(() => { awaitingCommand = false; }, 10000);
+          } else {
+            setMicMessage('التصفيق يعمل؛ فعّل الاستماع المحلي من إعداد الصوت أولًا.');
+          }
+        }
+        clapFrame = requestAnimationFrame(detect);
+      };
+      detect();
+      logAction('تفعيل رصد التصفيق المحلي');
+    } catch (error) {
+      stopClapWake();
+      if (button) button.textContent = 'تفعيل الاستيقاظ بالتصفيق';
+      sayToast(error?.name === 'NotAllowedError' ? 'لم تسمح للميكروفون. فعّل الإذن ثم أعد المحاولة.' : 'تعذّر بدء رصد التصفيق.');
+    }
   }
 
   function logAction(label) {
@@ -720,7 +786,27 @@ Total output lines: 1255
 
   function findWakeWord(text) {
     const normalized = normalizeVoiceText(text);
-    for (cons…192 tokens truncated…g for “Jarvis”...' : 'أستمع لكلمة «جارفس»...');
+    for (const wakeWord of ['jarvis', 'جارفيس', 'جارفس', 'جارڤس']) {
+      const index = normalized.indexOf(wakeWord);
+      if (index >= 0) return { remainder: normalized.slice(index + wakeWord.length).trim() };
+    }
+    return null;
+  }
+
+  function voiceReply(text, language = activeVoiceLanguage) {
+    setMicMessage(text);
+    const textReply = document.getElementById('voice-text-reply');
+    if (textReply) textReply.textContent = text;
+    appendChatMessage('assistant', text);
+    speakJarvis(text, language);
+  }
+
+  function runVoiceCommand(command) {
+    const normalized = normalizeVoiceText(command);
+    clearTimeout(commandTimeout);
+    awaitingCommand = false;
+    if (!normalized) {
+      setMicMessage(activeVoiceLanguage === 'en-US' ? 'Listening for “Jarvis”...' : 'أستمع لكلمة «جارفس»...');
       return;
     }
     if (/[\u0600-\u06ff]/.test(command)) activeVoiceLanguage = 'ar-SA';
@@ -887,6 +973,7 @@ Total output lines: 1255
 
   function stopLocalMic() {
     voiceEnabled = false;
+    stopClapWake();
     awaitingCommand = false;
     clearTimeout(commandTimeout);
     clearTimeout(restartTimeout);
@@ -913,7 +1000,7 @@ Total output lines: 1255
       <label class="field-label" for="voice-output">صوت الرد المحلي</label>
       <select class="text-field" id="voice-output"><option value="">جارٍ فحص الأصوات المحلية...</option></select>
       <div class="consent-box" id="voice-support" aria-live="polite">جارٍ فحص دعم التعرف المحلي وحزمة اللغة...</div>
-      <div class="button-row"><button class="primary-button" id="voice-start" type="button" disabled>تفعيل الاستماع إلى Jarvis</button><button class="secondary-button" id="voice-mic-test" type="button">فحص الميكروفون</button><button class="secondary-button" id="voice-install" type="button" disabled>تجهيز اللغة على هذا الجهاز</button><button class="secondary-button" id="voice-check" type="button">إعادة فحص اللغة</button><button class="secondary-button" id="voice-test" type="button">اختبار الرد الصوتي</button></div>
+      <div class="button-row"><button class="primary-button" id="voice-start" type="button" disabled>تفعيل الاستماع إلى Jarvis</button><button class="secondary-button" id="clap-toggle" type="button">تفعيل الاستيقاظ بالتصفيق</button><button class="secondary-button" id="voice-mic-test" type="button">فحص الميكروفون</button><button class="secondary-button" id="voice-install" type="button" disabled>تجهيز اللغة على هذا الجهاز</button><button class="secondary-button" id="voice-check" type="button">إعادة فحص اللغة</button><button class="secondary-button" id="voice-test" type="button">اختبار الرد الصوتي</button></div>
       <form id="voice-text-form"><label class="field-label" for="voice-text-command">اكتب سؤالًا بالعربية أو الإنجليزية</label><div class="split"><input class="text-field" id="voice-text-command" maxlength="240" placeholder="مثال: اشرح لي الكسور / Explain fractions" required><button class="primary-button" type="submit">إرسال</button></div></form><p class="consent-box" id="voice-text-reply" aria-live="polite">المحادثة تستخدم Qwen 3 VL 2B المثبّت محليًا. لا حاجة إلى حساب أو مفتاح API، ولا تُرسل الرسائل إلى خدمة خارجية.</p>
       <p class="muted">الميكروفون يعمل فقط إذا كان المتصفح يوفّر التعرف المحلي وحزمة اللغة. إن لم توجد حزمة عربية، يمكنك استخدام الكتابة الآن من دون تغيير لغة ويندوز. الصوت العربي المنطوق يحتاج صوتًا عربيًا محليًا مثبتًا؛ لن نستخدم صوتًا سحابيًا.</p>`, []);
     activeVoiceLanguage = selectedVoiceLanguage();
@@ -923,6 +1010,7 @@ Total output lines: 1255
       inspectLocalSpeech(activeVoiceLanguage);
     });
     document.getElementById('voice-start').addEventListener('click', startLocalMic);
+    document.getElementById('clap-toggle').addEventListener('click', event => toggleClapWake(event.currentTarget));
     document.getElementById('voice-mic-test').addEventListener('click', testMicrophone);
     document.getElementById('voice-text-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -1004,6 +1092,43 @@ Total output lines: 1255
       { label: 'تحديث الحالة', onClick: openNetworkStatus },
       { label: 'إغلاق', onClick: closeDialog }
     ]);
+  }
+
+  function openWindowsSettings(uri, label) {
+    logAction(`فتح إعدادات ويندوز: ${label}`);
+    window.location.href = uri;
+  }
+
+  function printTestPage() {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) { sayToast('اسمح بفتح نافذة الطباعة لهذا الموقع ثم أعد المحاولة.'); return; }
+    printWindow.document.open();
+    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>صفحة اختبار Jarvis</title><style>body{font:22px Segoe UI,Tahoma,Arial,sans-serif;margin:60px;color:#123}h1{color:#06738a}p{line-height:1.8}</style><h1>صفحة اختبار الطابعة · Jarvis</h1><p>إذا ظهرت هذه الصفحة في معاينة الطباعة، اختر الطابعة ثم اضغط «طباعة» لإكمال الإجراء.</p><p>هذه الصفحة لا تُطبع تلقائيًا؛ يمكنك إلغاء نافذة الطباعة.</p></html>');
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 250);
+    logAction('فتح معاينة صفحة اختبار الطابعة');
+  }
+
+  function openDeviceControl() {
+    showDialog('التحكم بالأجهزة والصلاحيات', `<p>من هنا تفتح إعدادات الأجهزة أو تبدأ إجراءً بموافقتك. Jarvis لا يغيّر إعدادًا ولا يرسل أمرًا للجهاز بالخلفية.</p>
+      ${card('الكمبيوتر', 'لقطة الشاشة متاحة بإذنك', 'التحكم الكامل بالماوس والبرامج يحتاج جسر سطح مكتب محليًا غير موصول حاليًا.')}
+      ${card('الطابعة', 'إعدادات ويندوز', 'يمكنك فتح إعدادات الطابعة أو طلب صفحة اختبار؛ الطباعة لا تتم إلا بعد ضغطك «طباعة».')}
+      ${card('الإنترنت', onlineStatusLabel(), 'عرض الحالة وفتح إعدادات الشبكة متاحان. تغيير Wi‑Fi يتم يدويًا من ويندوز.')}
+      ${card('التلفزيون والهاتف', 'غير مقترنين', 'التحكم المباشر يحتاج جهازًا متوافقًا وإقرانًا. الأزرار تفتح إعدادات ويندوز فقط.')}
+      <div class="button-row quick-access-actions"><button class="primary-button" id="device-screen" type="button">معاينة الشاشة بإذني</button><button class="secondary-button" id="device-computer-settings" type="button">إعدادات الكمبيوتر</button><button class="primary-button" id="device-print-test" type="button">معاينة صفحة اختبار للطابعة</button><button class="secondary-button" id="device-printer-settings" type="button">إعدادات الطابعة</button><button class="secondary-button" id="device-network-settings" type="button">إعدادات الإنترنت</button><button class="secondary-button" id="device-tv-pair" type="button">إعدادات ربط التلفزيون</button><button class="secondary-button" id="device-phone-pair" type="button">إعدادات ربط الهاتف</button></div>
+      <p class="muted">كلمة «Jarvis» والتصفيق المحلي يعملان بعد تشغيلهما يدويًا من إعدادات الصوت. التعرّف على إشارة اليد والتحكم المباشر بالأجهزة يحتاجان جسرًا محليًا ونموذج رؤية/إقرانًا مناسبًا.</p>`);
+    document.getElementById('device-screen').addEventListener('click', () => { closeDialog(); openScreenVision(); });
+    document.getElementById('device-computer-settings').addEventListener('click', () => openWindowsSettings('ms-settings:system', 'الكمبيوتر'));
+    document.getElementById('device-print-test').addEventListener('click', printTestPage);
+    document.getElementById('device-printer-settings').addEventListener('click', () => openWindowsSettings('ms-settings:printers', 'الطابعات'));
+    document.getElementById('device-network-settings').addEventListener('click', () => openWindowsSettings('ms-settings:network', 'الإنترنت'));
+    document.getElementById('device-tv-pair').addEventListener('click', () => openWindowsSettings('ms-settings:connecteddevices', 'الأجهزة والتلفزيون'));
+    document.getElementById('device-phone-pair').addEventListener('click', () => openWindowsSettings('ms-settings:mobile-devices', 'الهاتف'));
+  }
+
+  function onlineStatusLabel() {
+    return navigator.onLine ? 'المتصفح متصل' : 'المتصفح غير متصل';
   }
 
   function weatherDescription(code) {
@@ -1159,6 +1284,7 @@ Total output lines: 1255
       case 'calendar': return openCalendarDialog();
       case 'voice': return voiceDialog();
       case 'screen': return openScreenVision();
+      case 'devices': return openDeviceControl();
       case 'whatsapp': return openWhatsApp();
       case 'search': return openSearchDialog();
       case 'feed': return openFeed();
@@ -1180,7 +1306,7 @@ Total output lines: 1255
 
   function openQuickMenu() {
     const actions = [
-      ['المحادثة الصوتية', 'voice'], ['وصف الشاشة', 'screen'], ['الطقس والموقع', 'info:Weather'],
+      ['المحادثة الصوتية', 'voice'], ['وصف الشاشة', 'screen'], ['التحكم بالأجهزة', 'devices'], ['الطقس والموقع', 'info:Weather'],
       ['المهام', 'tasks'], ['التقويم', 'calendar'], ['رسالة WhatsApp', 'whatsapp'],
       ['بحث في الويب', 'search'], ['تطوير Jarvis', 'self-develop']
     ];
