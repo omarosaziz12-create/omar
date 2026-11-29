@@ -1,5 +1,5 @@
-Warning: truncated output (original token count: 18911)
-Total output lines: 1167
+Warning: truncated output (original token count: 20192)
+Total output lines: 1255
 
 (() => {
   const stage = document.getElementById('stage');
@@ -11,6 +11,9 @@ Total output lines: 1167
   const toast = document.getElementById('toast');
   const micIndicator = document.getElementById('mic-indicator');
   const micMessage = document.getElementById('mic-message');
+  const orbSystem = document.getElementById('orb-system');
+  const orbStatus = document.getElementById('orb-status');
+  const chatTranscript = document.getElementById('chat-transcript');
   let toastTimer;
   let recognition = null;
   let voiceEnabled = false;
@@ -147,6 +150,25 @@ Total output lines: 1167
     toast.classList.add('is-visible');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
+  }
+
+  function setOrbState(state, message) {
+    if (orbSystem) {
+      orbSystem.dataset.state = state;
+      orbSystem.setAttribute('aria-label', `كرة جارفس الضوئية، ${message || 'جاهزة'}`);
+    }
+    if (orbStatus && message) orbStatus.textContent = message;
+  }
+
+  function appendChatMessage(role, text, className = '') {
+    if (!chatTranscript || !text) return null;
+    const message = document.createElement('div');
+    message.className = `chat-message ${role}${className ? ` ${className}` : ''}`;
+    message.dir = 'auto';
+    message.textContent = text;
+    chatTranscript.append(message);
+    chatTranscript.scrollTop = chatTranscript.scrollHeight;
+    return message;
   }
 
   function openExternal(url) {
@@ -625,7 +647,89 @@ Total output lines: 1167
       const option = document.createElement('option');
       option.value = '';
       option.textContent = `لا يوجد صوت محلي لـ${languageLabel(language)}`;
-      sele…911 tokens truncated…timeZone: 'Asia/Kuwait'
+      select.append(option);
+      select.disabled = true;
+      return;
+    }
+    select.disabled = false;
+    for (const voice of matching) {
+      const option = document.createElement('option');
+      option.value = voice.voiceURI;
+      option.textContent = `${voice.name} · ${voice.lang}`;
+      select.append(option);
+    }
+    if (matching.some(voice => voice.voiceURI === previous)) select.value = previous;
+  }
+
+  function speakJarvis(text, language = activeVoiceLanguage) {
+    if (!('speechSynthesis' in window)) {
+      sayToast('الرد الصوتي غير مدعوم في هذا المتصفح.');
+      return false;
+    }
+    const voices = localSpeechVoices();
+    const desiredLanguage = language.split('-')[0].toLowerCase();
+    const selectedURI = document.getElementById('voice-output')?.value;
+    const voice = voices.find(candidate => candidate.voiceURI === selectedURI && candidate.lang.toLowerCase().startsWith(desiredLanguage))
+      || voices.find(candidate => candidate.lang.toLowerCase().startsWith(desiredLanguage));
+    if (!voice) {
+      setOrbState('idle', `الرد مكتوب؛ لا يوجد صوت ${languageLabel(language)} محلي مثبت.`);
+      sayToast(`لا يوجد صوت ${languageLabel(language)} محلي مثبت في ويندوز.`);
+      return false;
+    }
+
+    window.speechSynthesis.cancel();
+    speechOutputActive = true;
+    if (recognition && isRecognizing) recognition.abort();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = language;
+    utterance.voice = voice;
+    utterance.rate = 0.94;
+    utterance.pitch = 0.92;
+    setOrbState('speaking', language.startsWith('ar') ? 'جارفس يتحدث بالعربية…' : 'Jarvis is speaking…');
+    utterance.onend = () => {
+      speechOutputActive = false;
+      setOrbState(voiceEnabled ? 'listening' : 'idle', voiceEnabled ? 'أستمع لك…' : 'في خدمتك. اكتب ما تريد أو افتح المحادثة الصوتية.');
+      scheduleRecognitionRestart();
+    };
+    utterance.onerror = () => {
+      speechOutputActive = false;
+      setOrbState('idle', 'تعذّر تشغيل الصوت المحلي.');
+      scheduleRecognitionRestart();
+      sayToast('تعذّر تشغيل الصوت؛ افحص أصوات ويندوز المحلية.');
+    };
+    window.speechSynthesis.speak(utterance);
+    return true;
+  }
+
+  function setMicMessage(message) {
+    if (micMessage) micMessage.textContent = message;
+  }
+
+  function scheduleRecognitionRestart() {
+    clearTimeout(restartTimeout);
+    if (!voiceEnabled || speechOutputActive) return;
+    restartTimeout = setTimeout(() => {
+      if (!voiceEnabled || !recognition || isRecognizing) return;
+      try { recognition.start(); } catch { /* The browser may still be completing its previous session. */ }
+    }, 350);
+  }
+
+  function normalizeVoiceText(text) {
+    return String(text).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[؟?!.,،؛:]/g, ' ').trim();
+  }
+
+  function findWakeWord(text) {
+    const normalized = normalizeVoiceText(text);
+    for (cons…192 tokens truncated…g for “Jarvis”...' : 'أستمع لكلمة «جارفس»...');
+      return;
+    }
+    if (/[\u0600-\u06ff]/.test(command)) activeVoiceLanguage = 'ar-SA';
+    else if (/[a-z]/i.test(command)) activeVoiceLanguage = 'en-US';
+
+    if (/\b(time|clock)\b|الوقت|الساعة/.test(normalized)) {
+      appendChatMessage('user', command);
+      const time = new Intl.DateTimeFormat(activeVoiceLanguage === 'en-US' ? 'en-US' : 'ar-KW', {
+        hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kuwait'
       }).format(new Date());
       voiceReply(activeVoiceLanguage === 'en-US' ? `The time in Kuwait is ${time}.` : `الوقت الآن في الكويت ${time}.`);
       logAction('سؤال صوتي عن الوقت');
@@ -633,6 +737,7 @@ Total output lines: 1167
     }
 
     if (/\b(help|what can you do|what do you do)\b|ساعدني|ماذا تستطيع|شو بتقدر|شو بتعمل/.test(normalized)) {
+      appendChatMessage('user', command);
       const reply = activeVoiceLanguage === 'en-US'
         ? 'I can tell you the Kuwait time and explain the current voice commands. More abilities will be added with your approval.'
         : 'أقدر أخبرك بوقت الكويت وأشرح أوامر الصوت المتاحة. نضيف قدرات أخرى بموافقتك.';
@@ -647,6 +752,10 @@ Total output lines: 1167
   async function askLocalJarvis(question) {
     const textReply = document.getElementById('voice-text-reply');
     const language = /[\u0600-\u06ff]/.test(question) ? 'ar-SA' : 'en-US';
+    activeVoiceLanguage = language;
+    appendChatMessage('user', question);
+    const pendingMessage = appendChatMessage('assistant', language === 'en-US' ? 'Thinking…' : 'جارفس يفكر…', 'pending');
+    setOrbState('thinking', language === 'en-US' ? 'Jarvis is thinking…' : 'جارفس يفكر…');
     if (textReply) textReply.textContent = language === 'en-US' ? 'Thinking with the local model on this computer…' : 'جارٍ التفكير باستخدام النموذج المحلي على هذا الكمبيوتر…';
     setMicMessage(language === 'en-US' ? 'Asking the local model…' : 'أسأل النموذج المحلي…');
     localChatHistory.push({ role: 'user', content: question });
@@ -659,12 +768,16 @@ Total output lines: 1167
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'تعذّر الاتصال بالنموذج المحلي.');
       const reply = data.reply;
+      pendingMessage?.remove();
       localChatHistory.push({ role: 'assistant', content: reply });
       localChatHistory.splice(0, Math.max(0, localChatHistory.length - 12));
       voiceReply(reply, /[\u0600-\u06ff]/.test(reply) ? 'ar-SA' : 'en-US');
       logAction('سؤال إلى نموذج Jarvis المحلي');
     } catch (error) {
       const message = error?.message || 'تعذّر الاتصال بالنموذج المحلي.';
+      pendingMessage?.remove();
+      appendChatMessage('assistant', message, 'error');
+      setOrbState('idle', message);
       if (textReply) textReply.textContent = message;
       setMicMessage(message);
       sayToast(message);
@@ -718,6 +831,7 @@ Total output lines: 1167
       recognition.onstart = () => {
         isRecognizing = true;
         micIndicator.hidden = false;
+        setOrbState('listening', language === 'en-US' ? 'Listening locally for Jarvis…' : 'أستمع محليًا لكلمة «جارفس»…');
         setMicMessage(language === 'en-US' ? 'Listening locally for “Jarvis”...' : 'أستمع محليًا لكلمة «جارفس»...');
         sayToast('بدأ الاستماع المحلي. قل «Jarvis» أو «جارفس».');
       };
@@ -788,6 +902,7 @@ Total output lines: 1167
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     micIndicator.hidden = true;
     logAction('إيقاف الاستماع الصوتي المحلي');
+    setOrbState('idle', 'في خدمتك. اكتب ما تريد أو افتح المحادثة الصوتية.');
     sayToast('توقف الاستماع وأُلغي الرد الصوتي الجاري.');
   }
 
@@ -1063,9 +1178,56 @@ Total output lines: 1167
     }
   }
 
-  document.getElementById('search-open').addEventListener('click', openSearchDialog);
+  function openQuickMenu() {
+    const actions = [
+      ['المحادثة الصوتية', 'voice'], ['وصف الشاشة', 'screen'], ['الطقس والموقع', 'info:Weather'],
+      ['المهام', 'tasks'], ['التقويم', 'calendar'], ['رسالة WhatsApp', 'whatsapp'],
+      ['بحث في الويب', 'search'], ['تطوير Jarvis', 'self-develop']
+    ];
+    const body = document.createElement('div');
+    body.className = 'quick-menu-grid';
+    for (const [label, action] of actions) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary-button';
+      button.textContent = label;
+      button.addEventListener('click', () => { closeDialog(); handleAction(action, label); });
+      body.append(button);
+    }
+    showDialog('أدوات Jarvis', body);
+  }
+
   document.getElementById('dialog-close').addEventListener('click', closeDialog);
   document.getElementById('mic-stop').addEventListener('click', stopLocalMic);
+  document.getElementById('fullscreen-toggle').addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { sayToast('تعذّر تشغيل وضع ملء الشاشة من هذا المتصفح.'); }
+  });
+  document.getElementById('settings-toggle').addEventListener('click', () => handleAction('settings', 'الإعدادات'));
+  document.getElementById('help-toggle').addEventListener('click', () => showDialog('كيف تستخدم Jarvis؟', '<p>اكتب سؤالك بالعربية أو الإنجليزية في الشريط أسفل الشاشة، ثم اضغط سهم الإرسال. للإجابة الصوتية اضغط زر الصوت وفعّل الاستماع بعد اختيار اللغة.</p><div class="consent-box">تتحرك الكرة وتضيء عند الاستماع والتفكير والكلام. المحادثة تمر عبر النموذج المحلي، ولا تُرسل رسائلك إلى خدمة خارجية.</div>'));
+  document.getElementById('chat-mic').addEventListener('click', voiceDialog);
+  document.getElementById('menu-open').addEventListener('click', openQuickMenu);
+  const chatInput = document.getElementById('chat-input');
+  chatInput.addEventListener('input', () => {
+    chatInput.style.height = 'auto';
+    chatInput.style.height = `${Math.min(chatInput.scrollHeight, 150)}px`;
+  });
+  chatInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      document.getElementById('chat-form').requestSubmit();
+    }
+  });
+  document.getElementById('chat-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const question = chatInput.value.trim();
+    if (!question) return;
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    runVoiceCommand(question);
+  });
   dialogLayer.addEventListener('click', event => { if (event.target === dialogLayer) closeDialog(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dialogLayer.hidden) closeDialog(); });
   window.addEventListener('resize', buildHotspots);
