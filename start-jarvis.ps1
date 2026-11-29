@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $projectPath = Split-Path -Parent $PSCommandPath
 $healthUrl = 'http://127.0.0.1:4317/health'
 $siteUrl = 'http://127.0.0.1:4317/'
