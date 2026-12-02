@@ -1,86 +1,64 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
+    <script>try{var t=localStorage.getItem("jarvis-theme-v1");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#061827" />
-    <title>Jarvis · مساعدك الشخصي</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <meta name="theme-color" content="#061626" />
+    <title>جارفس — مركز القيادة</title>
+    <link rel="stylesheet" href="./dialog.css" />
+    <link rel="stylesheet" href="./minimal.css" />
   </head>
   <body>
-    <main class="app-shell">
-      <section class="stage" id="stage" aria-label="جارفس، المساعد الشخصي">
-        <div class="ambient-grid" aria-hidden="true"></div>
-        <header class="topbar">
-          <div class="top-actions" aria-label="أدوات الواجهة">
-            <button class="round-button" id="fullscreen-toggle" type="button" title="ملء الشاشة" aria-label="ملء الشاشة">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg>
-            </button>
-            <button class="round-button" id="settings-toggle" type="button" title="الإعدادات" aria-label="الإعدادات">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.2 2.1-1.5-.5a8 8 0 0 1-1.5.9l-.3 1.6h-2.4l-.3-1.6a8 8 0 0 1-1.5-.9l-1.5.5-1.2-2.1 1.2-1a7 7 0 0 1 0-1.8l-1.2-1 1.2-2.1 1.5.5a8 8 0 0 1 1.5-.9l.3-1.6h2.4l.3 1.6a8 8 0 0 1 1.5.9l1.5-.5 1.2 2.1-1.2 1a7 7 0 0 1 0 1.7Z" transform="translate(-1 -1) scale(1.08)"/></svg>
-            </button>
-            <button class="round-button" id="help-toggle" type="button" title="المساعدة" aria-label="المساعدة">؟</button>
-          </div>
-          <div class="clock-chip" aria-live="polite">
-            <strong id="live-time"></strong>
-            <span id="live-date"></span>
-          </div>
-        </header>
+    <main class="app" id="app" aria-label="جارفس">
+      <div class="bg" aria-hidden="true"><i class="bg-a"></i><i class="bg-b"></i><i class="bg-grid"></i></div>
 
-        <div class="assistant-space">
-          <div class="local-badge"><i></i><span>جارفس · يعمل محليًا</span></div>
-          <div class="orb-system" id="orb-system" data-state="idle" role="img" aria-label="كرة جارفس الضوئية، جاهزة">
-            <div class="orb-aura" aria-hidden="true"></div>
-            <div class="orb-ring ring-one" aria-hidden="true"></div>
-            <div class="orb-ring ring-two" aria-hidden="true"></div>
-            <div class="orb-ring ring-three" aria-hidden="true"></div>
-            <div class="orb-shell" aria-hidden="true">
-              <div class="orb-core"><span></span><i></i><b></b></div>
-              <div class="orb-latitude"></div>
-              <div class="orb-longitude"></div>
-              <div class="orb-spark spark-one"></div>
-              <div class="orb-spark spark-two"></div>
-            </div>
-            <div class="orb-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-          </div>
-          <h1 class="assistant-name">جارفس</h1>
-          <p class="assistant-caption" id="orb-status" aria-live="polite">في خدمتك. تحدث أو اكتب ما تريد، وأنا أساعدك.</p>
-          <div class="chat-transcript" id="chat-transcript" role="log" aria-live="polite" aria-relevant="additions text"></div>
+      <header class="top">
+        <div class="clock" aria-live="polite"><strong id="live-time"></strong><span id="live-date"></span></div>
+        <div class="top-actions">
+          <button class="ghost" type="button" data-action="capabilities" aria-label="ماذا أستطيع أن أطلب؟" title="ماذا أستطيع أن أطلب؟">؟</button>
+          <button class="ghost" type="button" data-action="providers" aria-label="الإعدادات" title="الإعدادات">⚙</button>
+          <button class="ghost" type="button" data-action="devices" aria-label="الأجهزة" title="الأجهزة">⌂</button>
+          <button class="ghost" id="fullscreen-toggle" type="button" aria-label="ملء الشاشة" title="ملء الشاشة">⛶</button>
         </div>
+      </header>
 
-        <div class="composer-dock">
-          <div class="composer" id="composer">
-            <button class="composer-icon voice-button" id="chat-mic" type="button" aria-label="فتح المحادثة الصوتية" title="تحدث مع جارفس">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
-              <span>الصوت</span>
-            </button>
-            <form id="chat-form" class="chat-form">
-              <label class="sr-only" for="chat-input">اكتب رسالة لجارفس</label>
-              <textarea id="chat-input" rows="1" maxlength="4000" placeholder="قل أو اكتب ما تريد..." autocomplete="off"></textarea>
-              <button class="send-button" id="chat-send" type="submit" aria-label="إرسال الرسالة" title="إرسال">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-              </button>
-            </form>
-            <button class="composer-icon menu-button" id="menu-open" type="button" aria-label="أدوات جارفس" title="أدوات جارفس">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            </button>
-          </div>
-          <div class="composer-note" id="composer-note">المحادثة على هذا الجهاز · لا تُرسل الرسائل إلى خدمة خارجية</div>
-        </div>
-
-        <div class="mic-indicator" id="mic-indicator" hidden>
-          <span class="mic-pulse"></span>
-          <span id="mic-message" aria-live="polite">الاستماع متوقف</span>
-          <button id="mic-stop" type="button">إيقاف الاستماع</button>
-        </div>
-        <div class="toast" id="toast" role="status" aria-live="polite"></div>
-        <div class="hotspots" id="hotspots" hidden aria-hidden="true"></div>
+      <section class="stage" aria-label="جارفس">
+          <button class="orb-btn" type="button" data-action="listen" aria-label="تحدث مع جارفس">
+            <span class="orb-system" id="orb-system" data-state="idle" aria-hidden="true">
+              <span class="orb-aura"></span><span class="orb-ring ring-one"></span><span class="orb-ring ring-two"></span><span class="orb-ring ring-three"></span>
+              <span class="orb-shell"><span class="orb-core"><span></span><i></i><b></b></span><span class="orb-latitude"></span><span class="orb-longitude"></span><span class="orb-spark spark-one"></span><span class="orb-spark spark-two"></span></span>
+              <span class="orb-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </span>
+            <span class="orb-title">جارفس</span>
+          </button>
+        <div class="next-up" id="next-up" aria-live="polite"></div>
+        <div class="jv-log" id="jv-log" aria-live="polite"><p class="jv-line jv-jarvis">في خدمتك، سيدي. تحدّث أو اكتب ما تريد، وأنا أنفّذ.</p></div>
       </section>
+
+      <footer class="cmdbar">
+        <form class="cmd-form" id="cmd-form" autocomplete="off">
+          <button class="talk" type="button" data-action="listen" aria-label="تحدث">🎙︎</button>
+          <input class="cmd-input" id="cmd-input" type="text" maxlength="400" placeholder="قل أو اكتب: ذكرني بعد عشر دقائق · اطبع · شغّل الضوء · اصنع لي لعبة…" aria-label="أمر لجارفس">
+          <button class="cmd-send" type="submit" aria-label="إرسال">↵</button>
+          <button class="speak-toggle" id="speak-toggle" type="button" aria-pressed="true" title="الصوت">🔊</button>
+        </form>
+      </footer>
+
+      <div class="mic-indicator" id="mic-indicator" hidden>
+        <span class="mic-pulse"></span>
+        <span id="mic-message" aria-live="polite">الاستماع المحلي متوقف</span>
+        <button id="mic-stop" type="button">إيقاف</button>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
       <div class="dialog-layer" id="dialog-layer" hidden>
         <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
           <header class="dialog-header">
-            <div><p class="dialog-kicker">JARVIS · مساعدك الشخصي</p><h2 id="dialog-title"></h2></div>
+            <div>
+              <p class="dialog-kicker">جارفس · مركز القيادة</p>
+              <h1 id="dialog-title"></h1>
+            </div>
             <button class="icon-button" id="dialog-close" type="button" aria-label="إغلاق">×</button>
           </header>
           <div class="dialog-content" id="dialog-content"></div>
@@ -88,7 +66,8 @@
         </section>
       </div>
     </main>
+
     <script src="./app.js" defer></script>
+    <script src="./jarvis-core.js" defer></script>
   </body>
 </html>
-

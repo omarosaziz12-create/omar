@@ -4,3 +4,5 @@ work/
 *.log
 .ollama/
 
+jarvis-config.json
+creations/

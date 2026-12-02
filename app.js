@@ -1,6 +1,4 @@
 (() => {
-  const stage = document.getElementById('stage');
-  const hotspotsRoot = document.getElementById('hotspots');
   const dialogLayer = document.getElementById('dialog-layer');
   const dialogTitle = document.getElementById('dialog-title');
   const dialogContent = document.getElementById('dialog-content');
@@ -9,8 +7,6 @@
   const micIndicator = document.getElementById('mic-indicator');
   const micMessage = document.getElementById('mic-message');
   const orbSystem = document.getElementById('orb-system');
-  const orbStatus = document.getElementById('orb-status');
-  const chatTranscript = document.getElementById('chat-transcript');
   let toastTimer;
   let recognition = null;
   let voiceEnabled = false;
@@ -40,101 +36,38 @@
   const upgradeRequests = loadUpgradeRequests();
   const localChatHistory = [];
 
-  const spots = [
-    // Left navigation
-    ['Command Center', 17, 67, 163, 30, 'section:Command Center'],
-    ['AI Core', 17, 101, 163, 30, 'self-develop'],
-    ['Agents', 17, 133, 163, 30, 'section:Agents'],
-    ['Tasks', 17, 165, 163, 30, 'tasks'],
-    ['Calendar', 17, 197, 163, 30, 'calendar'],
-    ['Memory', 17, 229, 163, 30, 'section:Memory'],
-    ['Conversations', 17, 261, 163, 30, 'whatsapp'],
-    ['Knowledge Base', 17, 293, 163, 30, 'section:Knowledge Base'],
-    ['Tools & Skills', 17, 325, 163, 30, 'self-develop'],
-    ['Workflows', 17, 357, 163, 30, 'workflows'],
-    ['Voice status', 18, 390, 156, 140, 'voice'],
-    ['Focus Mode', 27, 536, 140, 28, 'focus'],
-    // Header controls
-    ['System status', 194, 10, 165, 34, 'system'],
-    ['Local clock', 535, 7, 137, 41, 'clock'],
-    ['Apps menu', 1008, 12, 31, 29, 'section:Quick access'],
-    ['Notifications', 1040, 12, 30, 29, 'feed'],
-    ['Settings', 1072, 12, 31, 29, 'settings'],
-    ['Operator profile', 1106, 11, 81, 35, 'profile'],
-    // Core overview
-    ['AI Core status', 201, 89, 157, 28, 'provider:Gemini'],
-    ['Memory status', 201, 119, 157, 28, 'section:Memory'],
-    ['Voice status card', 201, 149, 157, 28, 'voice'],
-    ['Agents status', 201, 179, 157, 28, 'section:Agents'],
-    ['Models status', 201, 209, 157, 28, 'providers'],
-    ['System status card', 201, 239, 157, 28, 'system'],
-    // Orb and intelligence feed
-    ['Jarvis core', 379, 64, 558, 218, 'voice'],
-    ['Live feed design review', 959, 78, 220, 38, 'feed'],
-    ['Live feed tasks', 959, 118, 220, 38, 'tasks'],
-    ['Live feed requests', 959, 158, 220, 38, 'feed'],
-    ['Live feed focus', 959, 198, 220, 35, 'focus'],
-    ['Live feed system', 959, 233, 220, 39, 'system'],
-    ['View all intelligence', 1033, 269, 148, 18, 'feed'],
-    // Agents
-    ['Coding Agent', 207, 322, 151, 43, 'self-develop'],
-    ['Research Agent', 363, 322, 151, 43, 'section:Research Agent'],
-    ['Memory Agent', 520, 322, 151, 43, 'section:Memory'],
-    ['Browser Agent', 207, 376, 151, 43, 'browser'],
-    ['Task Agent', 363, 376, 151, 43, 'tasks'],
-    ['System Agent', 520, 376, 151, 43, 'system'],
-    ['View all agents', 617, 300, 54, 15, 'section:Agents'],
-    // Timeline and quick commands
-    ['Mission timeline', 706, 291, 258, 139, 'calendar'],
-    ['Start New Task', 984, 320, 193, 22, 'new-task'],
-    ['Open Calendar', 984, 347, 193, 22, 'calendar'],
-    ['Start Voice Chat', 984, 374, 193, 22, 'voice'],
-    ['Run Workflow', 984, 401, 193, 22, 'run-workflow'],
-    // Lower panels
-    ['CPU monitor', 205, 473, 76, 90, 'monitor'],
-    ['RAM monitor', 286, 473, 76, 90, 'monitor'],
-    ['Disk monitor', 368, 473, 76, 90, 'monitor'],
-    ['Memory insights', 468, 444, 231, 146, 'section:Memory'],
-    ['View memory map', 509, 566, 159, 19, 'section:Memory'],
-    ['Provider Claude', 725, 470, 141, 30, 'provider:Claude'],
-    ['Provider OpenAI', 872, 470, 144, 30, 'provider:OpenAI'],
-    ['Provider Gemini', 1022, 470, 151, 30, 'provider:Gemini'],
-    ['Provider Groq', 725, 501, 141, 30, 'provider:Groq'],
-    ['Provider OpenRouter', 872, 501, 144, 30, 'provider:OpenRouter'],
-    ['Provider Ollama', 1022, 501, 151, 30, 'provider:Ollama'],
-    ['Provider Claude Code', 725, 532, 141, 30, 'provider:Claude Code'],
-    ['Provider Cursor', 872, 532, 144, 30, 'provider:Cursor'],
-    ['Provider Copilot', 1022, 532, 151, 30, 'provider:Copilot'],
-    ['Manage Providers', 991, 565, 187, 18, 'providers'],
-    // Footer and global commands
-    ['Location status', 16, 624, 91, 36, 'info:Location'],
-    ['Weather status', 109, 624, 92, 36, 'info:Weather'],
-    ['Network status', 205, 624, 91, 36, 'info:Network'],
-    ['Talk to Jarvis', 511, 622, 275, 50, 'voice'],
-    ['Executive briefing', 1076, 630, 104, 29, 'briefing']
-  ];
-
-  function stageScale() {
-    return { width: stage.clientWidth / 1200, height: stage.clientHeight / 675 };
+  function toggleFullscreen() {
+    const root = document.documentElement;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else root.requestFullscreen();
+    } catch { sayToast('المتصفح منع ملء الشاشة هنا.'); }
   }
 
-  function buildHotspots() {
-    const scale = stageScale();
-    hotspotsRoot.replaceChildren();
-    for (const [label, x, y, width, height, action] of spots) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'hotspot';
-      button.setAttribute('aria-label', label);
-      button.title = label;
-      button.dataset.action = action;
-      button.style.left = `${x * scale.width}px`;
-      button.style.top = `${y * scale.height}px`;
-      button.style.width = `${width * scale.width}px`;
-      button.style.height = `${height * scale.height}px`;
-      button.addEventListener('click', () => handleAction(action, label));
-      hotspotsRoot.append(button);
+  const sectionTitles = {
+    'Command Center': 'مركز القيادة', Agents: 'الوكلاء', Memory: 'الذاكرة',
+    'Knowledge Base': 'قاعدة المعرفة', 'Research Agent': 'وكيل البحث', 'Quick access': 'الوصول السريع'
+  };
+  const infoTitles = { Location: 'الموقع', Weather: 'الطقس', Network: 'الشبكة' };
+
+  // ربط كل عناصر الواجهة التي لها data-action بنفس معالج الأوامر
+  function bindActions() {
+    for (const element of document.querySelectorAll('[data-action]')) {
+      const label = element.getAttribute('aria-label') || element.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+      element.addEventListener('click', () => handleAction(element.dataset.action, label));
     }
+  }
+
+  function refreshCounts() {
+    const set = (id, text) => { const node = document.getElementById(id); if (node) node.textContent = text; };
+    set('badge-tasks', String(localTasks.length));
+    set('feed-tasks', `${localTasks.length} مهمة`);
+    set('feed-upgrades', `${upgradeRequests.length} طلب`);
+    set('tl-events', String(localEvents.length));
+    set('mem-tasks', String(localTasks.length));
+    set('mem-events', String(localEvents.length));
+    set('mem-flows', String(localWorkflows.length));
+    set('mem-line', `${localTasks.length + localEvents.length + localWorkflows.length} عنصر محفوظ محليًا`);
   }
 
   function updateClock() {
@@ -152,25 +85,6 @@
     toast.classList.add('is-visible');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
-  }
-
-  function setOrbState(state, message) {
-    if (orbSystem) {
-      orbSystem.dataset.state = state;
-      orbSystem.setAttribute('aria-label', `كرة جارفس الضوئية، ${message || 'جاهزة'}`);
-    }
-    if (orbStatus && message) orbStatus.textContent = message;
-  }
-
-  function appendChatMessage(role, text, className = '') {
-    if (!chatTranscript || !text) return null;
-    const message = document.createElement('div');
-    message.className = `chat-message ${role}${className ? ` ${className}` : ''}`;
-    message.dir = 'auto';
-    message.textContent = text;
-    chatTranscript.append(message);
-    chatTranscript.scrollTop = chatTranscript.scrollHeight;
-    return message;
   }
 
   function openExternal(url) {
@@ -207,70 +121,7 @@
     dialogLayer.hidden = true;
     dialogContent.replaceChildren();
     dialogFooter.replaceChildren();
-  }
-
-  function stopClapWake() {
-    if (clapFrame) cancelAnimationFrame(clapFrame);
-    clapFrame = 0;
-    clapAnalyser = null;
-    clapStream?.getTracks().forEach(track => track.stop());
-    clapStream = null;
-    if (clapContext && clapContext.state !== 'closed') clapContext.close().catch(() => {});
-    clapContext = null;
-  }
-
-  async function toggleClapWake(button) {
-    if (clapStream) {
-      stopClapWake();
-      if (button) button.textContent = 'تفعيل الاستيقاظ بالتصفيق';
-      sayToast('أُوقف رصد التصفيق.');
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
-      sayToast('رصد التصفيق غير مدعوم في هذا المتصفح.');
-      return;
-    }
-    try {
-      clapStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      clapContext = new AudioContext();
-      clapAnalyser = clapContext.createAnalyser();
-      clapAnalyser.fftSize = 512;
-      clapAnalyser.smoothingTimeConstant = 0;
-      clapContext.createMediaStreamSource(clapStream).connect(clapAnalyser);
-      if (button) button.textContent = 'إيقاف رصد التصفيق';
-      if (localSpeechReadyLanguage === selectedVoiceLanguage() && !voiceEnabled) startLocalMic();
-      setMicMessage('جارفس جاهز؛ قل «Jarvis» أو صفّق مرة واحدة.');
-      micIndicator.hidden = false;
-      sayToast('رصد التصفيق يعمل محليًا بعد إذنك للميكروفون.');
-      const samples = new Uint8Array(clapAnalyser.fftSize);
-      const detect = () => {
-        if (!clapAnalyser) return;
-        clapAnalyser.getByteTimeDomainData(samples);
-        let energy = 0;
-        for (const sample of samples) { const value = (sample - 128) / 128; energy += value * value; }
-        const rms = Math.sqrt(energy / samples.length);
-        const now = performance.now();
-        if (rms > 0.28 && now - lastClapAt > 900) {
-          lastClapAt = now;
-          if (voiceEnabled) {
-            awaitingCommand = true;
-            setMicMessage('سمعت التصفيق، تفضل.');
-            speakJarvis(activeVoiceLanguage === 'en-US' ? 'Yes, I am listening.' : 'نعم، تفضل.');
-            clearTimeout(commandTimeout);
-            commandTimeout = setTimeout(() => { awaitingCommand = false; }, 10000);
-          } else {
-            setMicMessage('التصفيق يعمل؛ فعّل الاستماع المحلي من إعداد الصوت أولًا.');
-          }
-        }
-        clapFrame = requestAnimationFrame(detect);
-      };
-      detect();
-      logAction('تفعيل رصد التصفيق المحلي');
-    } catch (error) {
-      stopClapWake();
-      if (button) button.textContent = 'تفعيل الاستيقاظ بالتصفيق';
-      sayToast(error?.name === 'NotAllowedError' ? 'لم تسمح للميكروفون. فعّل الإذن ثم أعد المحاولة.' : 'تعذّر بدء رصد التصفيق.');
-    }
+    refreshCounts();
   }
 
   function logAction(label) {
@@ -325,11 +176,11 @@
   }
 
   function openSelfDevelopment() {
-    logAction('فتح طلب تطوير Jarvis');
+    logAction('فتح طلب تطوير جارفس');
     const savedRequests = upgradeRequests.length
       ? `<p class="muted">طلبات محفوظة على هذا الجهاز:</p><ul class="list">${upgradeRequests.slice(0, 5).map(request => `<li><strong>${escapeHtml(request.title)}</strong><br><span class="muted">${escapeHtml(request.status)} · ${escapeHtml(request.createdAt)}</span></li>`).join('')}</ul>`
       : '<p class="muted">لا توجد طلبات تطوير محفوظة بعد.</p>';
-    showDialog('تطوير Jarvis لنفسه', `<p>اكتب الميزة التي تريدها بعبارة بسيطة. سيحفظ Jarvis الطلب محليًا ويعرض طريقة مراجعته.</p><form id="upgrade-form"><label class="field-label" for="upgrade-title">اسم الميزة</label><input class="text-field" id="upgrade-title" required maxlength="120" placeholder="مثال: فتح ChatGPT وتجهيز نص للكتابة"><label class="field-label" for="upgrade-details">كيف تريدها أن تعمل؟</label><textarea class="text-area" id="upgrade-details" maxlength="2000" required placeholder="صف ما تقوله لـ Jarvis وما تتوقع أن يحدث"></textarea><div class="button-row"><button class="primary-button" type="submit">حفظ طلب التطوير</button></div></form><div class="consent-box">الحفظ يضيف طلبًا محليًا فقط؛ لا يغيّر ملفات Jarvis ولا يرسل النص لأي خدمة. قبل أي تطوير فعلي سيعرض التعديل عليك ويطلب موافقتك.</div>${savedRequests}`);
+    showDialog('تطوير جارفس لنفسه', `<p>اكتب الميزة التي تريدها بعبارة بسيطة. سيحفظ جارفس الطلب محليًا ويعرض طريقة مراجعته.</p><form id="upgrade-form"><label class="field-label" for="upgrade-title">اسم الميزة</label><input class="text-field" id="upgrade-title" required maxlength="120" placeholder="مثال: فتح شات جي بي تي وتجهيز نص للكتابة"><label class="field-label" for="upgrade-details">كيف تريدها أن تعمل؟</label><textarea class="text-area" id="upgrade-details" maxlength="2000" required placeholder="صف ما تقوله لـ جارفس وما تتوقع أن يحدث"></textarea><div class="button-row"><button class="primary-button" type="submit">حفظ طلب التطوير</button></div></form><div class="consent-box">الحفظ يضيف طلبًا محليًا فقط؛ لا يغيّر ملفات جارفس ولا يرسل النص لأي خدمة. قبل أي تطوير فعلي سيعرض التعديل عليك ويطلب موافقتك.</div>${savedRequests}`);
     document.getElementById('upgrade-form').addEventListener('submit', event => {
       event.preventDefault();
       const title = document.getElementById('upgrade-title').value.trim();
@@ -346,21 +197,24 @@
       const saved = saveUpgradeRequests();
       logAction(`حفظ طلب تطوير: ${title}`);
       const saveMessage = saved ? 'حُفظ الطلب في هذا المتصفح على جهازك.' : 'تعذّر الحفظ الدائم؛ بقي الطلب في الذاكرة حتى إغلاق الصفحة.';
-      showDialog('طلب التطوير جاهز للمراجعة', `<p><strong>${escapeHtml(title)}</strong></p><p>${escapeHtml(details)}</p><ol class="list"><li>تحويل طلبك إلى خطوات واضحة.</li><li>إعداد تعديل مقترح على نسخة Jarvis.</li><li>عرض ما سيتغير عليك قبل تطبيقه.</li><li>انتظار موافقتك الصريحة قبل تعديل الملفات أو تشغيل أي شيء.</li></ol><div class="consent-box">${escapeHtml(saveMessage)} لا يوجد محرك برمجة متصل الآن، لذلك لم يتغير كود Jarvis.</div>`, [
+      showDialog('طلب التطوير جاهز للمراجعة', `<p><strong>${escapeHtml(title)}</strong></p><p>${escapeHtml(details)}</p><ol class="list"><li>تحويل طلبك إلى خطوات واضحة.</li><li>إعداد تعديل مقترح على نسخة جارفس.</li><li>عرض ما سيتغير عليك قبل تطبيقه.</li><li>انتظار موافقتك الصريحة قبل تعديل الملفات أو تشغيل أي شيء.</li></ol><div class="consent-box">${escapeHtml(saveMessage)} لا يوجد محرك برمجة متصل الآن، لذلك لم يتغير كود جارفس.</div>`, [
         { label: 'رجوع إلى الطلبات', kind: 'primary', onClick: openSelfDevelopment },
         { label: 'إغلاق', onClick: closeDialog }
       ]);
     });
   }
 
-  function sectionDialog(name) {
+  function sectionDialog(rawName) {
+    const name = sectionTitles[rawName] || rawName;
     logAction(`فتح قسم ${name}`);
-    if (name === 'Quick access') {
+    if ((rawName === 'Memory' || rawName === 'Knowledge Base') && window.JarvisCore) { window.JarvisCore.openMemory(); return; }
+    if ((rawName === 'Agents' || rawName === 'Research Agent') && window.JarvisCore) { window.JarvisCore.openCapabilities(); return; }
+    if (rawName === 'Quick access') {
       openQuickAccessDialog();
       return;
     }
-    if (name === 'Command Center') {
-      showDialog('مركز القيادة', `${card('الواجهة', 'تعمل محليًا', 'الصورة المرجعية مع أزرار تفاعلية.')} ${card('الأنظمة', 'قيد الربط', 'التعرّف الصوتي المحلي متاح عند دعم المتصفح؛ الشاشة والكاميرا والواتساب لم تُربط بعد.')}<p class="consent-box">الحالات المطبوعة داخل الصورة مجرد جزء من التصميم. سنستبدلها بحالات حقيقية عند ربط كل نظام.</p>`);
+    if (rawName === 'Command Center') {
+      showDialog('مركز القيادة', `${card('الواجهة', 'تعمل محليًا', 'لوحة تحكم عربية تفاعلية تعمل على جهازك.')} ${card('الأنظمة', 'قيد الربط', 'التعرّف الصوتي المحلي متاح عند دعم المتصفح؛ الشاشة والكاميرا والواتساب لم تُربط بعد.')}<p class="consent-box">لا تُعرض أرقام تجريبية على أنها قياسات حقيقية. كل حالة تظهر كما هي فعلًا، وستتحدّث عند ربط كل نظام.</p>`);
       return;
     }
     showDialog(name, `${card(name, 'غير مرتبط بعد', 'هذا القسم جاهز كواجهة تفاعلية. سنضيف وظيفته الفعلية على مراحل، مع إظهار حالة الاتصال بوضوح.')}<p class="muted">لن تُعرض بيانات تجريبية على أنها بيانات جهازك.</p>`);
@@ -376,8 +230,8 @@
 
   function openScreenVision() {
     const isSharing = Boolean(screenStream);
-    showDialog('رؤية الشاشة محليًا', `<p>اختر شاشة أو نافذة بنفسك. لا تُلتقط صورة إلا بعد موافقتك في نافذة المشاركة، ولا يرسل Jarvis اللقطة إلا إلى محرك الذكاء المحلي على جهازك.</p>
-      <label class="field-label" for="screen-language">لغة الوصف</label><select class="text-field" id="screen-language"><option value="ar-SA">العربية</option><option value="en-US">English</option></select>
+    showDialog('رؤية الشاشة محليًا', `<p>اختر شاشة أو نافذة بنفسك. لا تُلتقط صورة إلا بعد موافقتك في نافذة المشاركة، ولا يرسل جارفس اللقطة إلا إلى محرك الذكاء المحلي على جهازك.</p>
+      <label class="field-label" for="screen-language">لغة الوصف</label><select class="text-field" id="screen-language"><option value="ar-SA">العربية</option></select>
       <div class="consent-box" id="screen-status" aria-live="polite">جارٍ فحص محرك الرؤية المحلي...</div>
       <canvas class="screen-preview" id="screen-preview" aria-label="معاينة محلية للشاشة" hidden></canvas>
       <div class="screen-description" id="screen-description" role="status" aria-live="polite" hidden></div>
@@ -413,7 +267,7 @@
     if (location.protocol === 'file:') {
       visionModelReady = false;
       describeButton.disabled = true;
-      status.textContent = 'افتح Jarvis من زر التشغيل المحلي لتفعيل الاتصال الآمن بمحرك الرؤية المحلي.';
+      status.textContent = 'افتح جارفس من زر التشغيل المحلي لتفعيل الاتصال الآمن بمحرك الرؤية المحلي.';
       return;
     }
     try {
@@ -422,14 +276,14 @@
       const state = await response.json();
       visionModelReady = Boolean(state.runtimeFound && state.serverAvailable && state.modelReady);
       describeButton.disabled = isDescribingScreen || !visionModelReady || !canvas?.width;
-      if (!state.runtimeFound) status.textContent = 'محرك Ollama غير موجود داخل مجلد Jarvis.';
+      if (!state.runtimeFound) status.textContent = 'محرك Ollama غير موجود داخل مجلد جارفس.';
       else if (!state.serverAvailable) status.textContent = 'يجري تشغيل محرك الرؤية المحلي...';
       else if (!state.modelReady) status.textContent = 'لم يكتمل تنزيل نموذج الرؤية المحلي بعد.';
       else status.textContent = 'محرك Qwen3-VL المحلي جاهز. لن تغادر لقطة الشاشة هذا الكمبيوتر.';
     } catch {
       visionModelReady = false;
       describeButton.disabled = true;
-      status.textContent = 'تعذّر الوصول للمحرك المحلي. شغّل Jarvis من زر Start Jarvis ثم أعد الفحص.';
+      status.textContent = 'تعذّر الوصول للمحرك المحلي. شغّل جارفس من زر Start Jarvis ثم أعد الفحص.';
     }
   }
 
@@ -545,7 +399,7 @@
 
   function openTaskDialog() {
     logAction('فتح نموذج مهمة');
-    showDialog('مهمة جديدة', '<p>أضف مهمة محلية إلى قائمة Jarvis. لن تُرسل إلى أي خدمة خارجية.</p><form id="task-form"><label class="field-label" for="task-title">عنوان المهمة</label><input class="text-field" id="task-title" maxlength="120" required placeholder="مثال: مراجعة درس الفيزياء"><label class="field-label" for="task-details">تفاصيل (اختياري)</label><textarea class="text-area" id="task-details" maxlength="500" placeholder="اكتب التفاصيل هنا"></textarea><div class="button-row"><button class="primary-button" type="submit">حفظ المهمة محليًا</button></div></form><ul class="list" id="task-list"></ul>');
+    showDialog('مهمة جديدة', '<p>أضف مهمة محلية إلى قائمة جارفس. لن تُرسل إلى أي خدمة خارجية.</p><form id="task-form"><label class="field-label" for="task-title">عنوان المهمة</label><input class="text-field" id="task-title" maxlength="120" required placeholder="مثال: مراجعة درس الفيزياء"><label class="field-label" for="task-details">تفاصيل (اختياري)</label><textarea class="text-area" id="task-details" maxlength="500" placeholder="اكتب التفاصيل هنا"></textarea><div class="button-row"><button class="primary-button" type="submit">حفظ المهمة محليًا</button></div></form><ul class="list" id="task-list"></ul>');
     renderTasks();
     document.getElementById('task-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -586,19 +440,49 @@
   function openCalendarDialog() {
     logAction('فتح التقويم المحلي');
     const today = new Intl.DateTimeFormat('ar-KW', { dateStyle: 'full', timeZone: 'Asia/Kuwait' }).format(new Date());
-    showDialog('التقويم', `<p>اليوم: <strong>${escapeHtml(today)}</strong></p><p class="muted">هذه مفكرة محلية مؤقتة داخل Jarvis، وليست مرتبطة بتقويم خارجي بعد.</p><form id="event-form"><label class="field-label" for="event-title">عنوان الموعد</label><input class="text-field" id="event-title" required maxlength="120" placeholder="مثال: موعد الطبيب"><div class="split"><div><label class="field-label" for="event-date">التاريخ</label><input class="text-field" id="event-date" type="date" required></div><div><label class="field-label" for="event-time">الوقت</label><input class="text-field" id="event-time" type="time" required></div></div><div class="button-row"><button class="primary-button" type="submit">إضافة الموعد</button></div></form><ul class="list" id="event-list"></ul>`);
+    showDialog('التقويم', `<p>اليوم: <strong>${escapeHtml(today)}</strong></p><p class="muted">هذه مفكرة محلية مؤقتة داخل جارفس، وليست مرتبطة بتقويم خارجي بعد.</p><form id="event-form"><label class="field-label" for="event-title">عنوان الموعد</label><input class="text-field" id="event-title" required maxlength="120" placeholder="مثال: موعد الطبيب"><div class="split"><div><label class="field-label" for="event-date">التاريخ</label><input class="text-field" id="event-date" type="date" required></div><div><label class="field-label" for="event-time">الوقت</label><input class="text-field" id="event-time" type="time" required></div></div><div class="button-row"><button class="primary-button" type="submit">إضافة الموعد</button></div></form><ul class="list" id="event-list"></ul>`);
     const dateInput = document.getElementById('event-date');
     const localToday = new Date();
     dateInput.value = `${localToday.getFullYear()}-${String(localToday.getMonth() + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
     renderEvents();
+    renderNextUp();
     document.getElementById('event-form').addEventListener('submit', event => {
       event.preventDefault();
-      localEvents.push({ title: document.getElementById('event-title').value.trim(), date: dateInput.value, time: document.getElementById('event-time').value });
+      const title = document.getElementById('event-title').value.trim();
+      const time = document.getElementById('event-time').value;
+      const due = new Date(`${dateInput.value}T${time}:00`);
+      if (!title || !Number.isFinite(due.getTime()) || due <= new Date()) {
+        sayToast('اختر عنوانًا وموعدًا قادمًا، سيدي.');
+        return;
+      }
+      localEvents.push({ title, date: dateInput.value, time });
       saveLocalCollection('events', localEvents);
+      if (window.JarvisCore?.addReminder) {
+        const tenMinutesBefore = new Date(due.getTime() - 10 * 60 * 1000);
+        if (tenMinutesBefore > new Date()) window.JarvisCore.addReminder(`موعدك بعد عشر دقائق: ${title}`, tenMinutesBefore);
+        window.JarvisCore.addReminder(`حان موعدك الآن: ${title}`, due);
+      }
       logAction('إضافة موعد محلي');
       renderEvents();
-      sayToast('أُضيف الموعد إلى مفكرة هذه الجلسة');
+      renderNextUp();
+      sayToast('أُضيف الموعد وتذكير قبل عشر دقائق وعند وقته.');
     });
+  }
+
+  function renderNextUp() {
+    const box = document.getElementById('next-up');
+    if (!box) return;
+    box.replaceChildren();
+    const next = localEvents.map(item => ({ ...item, due: new Date(`${item.date}T${item.time}:00`) }))
+      .filter(item => Number.isFinite(item.due.getTime()) && item.due > new Date())
+      .sort((a, b) => a.due - b.due)[0];
+    if (!next) { box.textContent = 'لا توجد مواعيد قادمة'; return; }
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    const label = document.createElement('b');
+    label.textContent = 'القادم';
+    pill.append(label, document.createTextNode(` ${next.title} · ${new Intl.DateTimeFormat('ar-KW', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuwait' }).format(next.due)}`));
+    box.append(pill);
   }
 
   function renderEvents() {
@@ -624,7 +508,7 @@
   }
 
   function languageLabel(language) {
-    return language === 'en-US' ? 'الإنجليزية' : 'العربية';
+    return 'العربية';
   }
 
   async function inspectLocalSpeech(language = selectedVoiceLanguage()) {
@@ -633,6 +517,17 @@
     const startButton = document.getElementById('voice-start');
     const Recognition = speechRecognitionConstructor();
     if (!status || !installButton || !startButton) return 'unavailable';
+
+    if (cloudSpeechEnabled()) {
+      localSpeechReadyLanguage = language;
+      installButton.disabled = true;
+      startButton.disabled = false;
+      status.textContent = Recognition
+        ? 'التعرف عبر خدمة المتصفح مفعّل بطلبك: قد يُرسل المتصفح صوتك إلى خدمته (جوجل في كروم). أوقفه من الخيار أدناه لتعود المعالجة محلية.'
+        : 'هذا المتصفح لا يدعم التعرف على الكلام. استخدم كروم أو إيدج، أو اكتب أوامرك.';
+      if (!Recognition) startButton.disabled = true;
+      return 'cloud';
+    }
 
     localSpeechReadyLanguage = null;
     installButton.disabled = true;
@@ -701,174 +596,231 @@
     return window.speechSynthesis.getVoices().filter(voice => voice.localService === true);
   }
 
+  function onlineVoicesAllowed() {
+    try { return localStorage.getItem('jarvis-online-voice') !== '0'; } catch { return true; }
+  }
+
+  const MALE_VOICE = /naayf|nayef|hamed|shakir|majed|maged|tarik|tareq|fahed|salem|taim|hamdan|abdullah|bassel|ahmed|omar|hassan|ali\b|زياد|نايف|حامد|شاكر|ماجد/i;
+
+  // ترتيب أصوات جارفس: الذكر أولًا، ثم السعودية، ثم الأصوات الطبيعية
+  function voiceScore(voice) {
+    let score = 0;
+    if (MALE_VOICE.test(voice.name)) score += 4;
+    if (/^ar[-_]sa/i.test(voice.lang)) score += 2;
+    if (/natural|neural/i.test(voice.name)) score += 1;
+    return score;
+  }
+
+  // أصوات الرد: عربي محلي أولًا، ثم عربي من خدمة المتصفح (إن سمحت)، وإلا أي صوت محلي.
+  function replyVoices(language = selectedVoiceLanguage()) {
+    const all = 'speechSynthesis' in window ? window.speechSynthesis.getVoices() : [];
+    const shortLanguage = language.split('-')[0].toLowerCase();
+    const arabic = all.filter(voice => voice.lang.toLowerCase().replace('_', '-').startsWith(shortLanguage));
+    const rank = list => list.slice().sort((a, b) => voiceScore(b) - voiceScore(a));
+    const localArabic = rank(arabic.filter(voice => voice.localService === true));
+    const onlineArabic = onlineVoicesAllowed() ? rank(arabic.filter(voice => voice.localService !== true)) : [];
+    if (localArabic.length || onlineArabic.length) {
+      return { voices: [...localArabic, ...onlineArabic], hasArabic: true, hasLocalArabic: localArabic.length > 0 };
+    }
+    return { voices: localSpeechVoices(), hasArabic: false, hasLocalArabic: false };
+  }
+
   function refreshSpeechVoices() {
     const select = document.getElementById('voice-output');
     if (!select) return;
-    const language = selectedVoiceLanguage();
-    const shortLanguage = language.split('-')[0].toLowerCase();
-    const matching = localSpeechVoices().filter(voice => voice.lang.toLowerCase().startsWith(shortLanguage));
+    const { voices, hasArabic, hasLocalArabic } = replyVoices();
     const previous = select.value;
     select.replaceChildren();
-    if (!matching.length) {
+    if (!voices.length) {
       const option = document.createElement('option');
       option.value = '';
-      option.textContent = `لا يوجد صوت محلي لـ${languageLabel(language)}`;
+      option.textContent = 'لا يوجد أي صوت على هذا الجهاز';
       select.append(option);
       select.disabled = true;
+    } else {
+      select.disabled = false;
+      for (const voice of voices) {
+        const option = document.createElement('option');
+        option.value = voice.voiceURI;
+        option.textContent = `${voice.name} (${voice.lang})${hasArabic ? (voice.localService ? ' — محلي' : ' — عبر خدمة المتصفح') : ' — غير عربي'}`;
+        select.append(option);
+      }
+      if (previous && voices.some(voice => voice.voiceURI === previous)) select.value = previous;
+    }
+    const hint = document.getElementById('voice-output-hint');
+    if (hint) {
+      hint.textContent = hasLocalArabic
+        ? ''
+        : hasArabic
+          ? 'لا يوجد صوت عربي محلي، فأتكلم بصوت عربي من خدمة المتصفح (نص الرد فقط يُرسل إليها). لتثبيت صوت محلي في ويندوز: الإعدادات ← الوقت واللغة ← الكلام ← إضافة أصوات ← العربية.'
+          : 'لا يوجد صوت عربي على هذا الجهاز. ثبّته في ويندوز: الإعدادات ← الوقت واللغة ← الكلام ← إضافة أصوات ← العربية، ثم أعد تشغيل المتصفح. وفي كروم أو إيدج يظهر عادةً صوت عربي من خدمة المتصفح عند تفعيل الخيار أعلاه.';
+    }
+  }
+
+  function setJarvisState(state) {
+    document.body.dataset.jarvis = state;
+    if (orbSystem) orbSystem.dataset.state = state;
+  }
+
+  function cloudSpeechEnabled() {
+    try { return localStorage.getItem('jarvis-cloud-speech') === '1'; } catch { return false; }
+  }
+
+  function setMicMessage(text) {
+    if (micMessage) micMessage.textContent = text;
+  }
+
+  function stopClapWake() {
+    if (clapFrame) cancelAnimationFrame(clapFrame);
+    clapFrame = 0;
+    clapAnalyser = null;
+    clapStream?.getTracks().forEach(track => track.stop());
+    clapStream = null;
+    if (clapContext && clapContext.state !== 'closed') clapContext.close().catch(() => {});
+    clapContext = null;
+    const button = document.getElementById('clap-toggle');
+    if (button) button.textContent = 'تفعيل الاستيقاظ بالتصفيق';
+  }
+
+  async function toggleClapWake(button) {
+    if (clapStream) {
+      stopClapWake();
+      sayToast('أُوقف رصد التصفيق.');
       return;
     }
-    select.disabled = false;
-    for (const voice of matching) {
-      const option = document.createElement('option');
-      option.value = voice.voiceURI;
-      option.textContent = `${voice.name} · ${voice.lang}`;
-      select.append(option);
+    if (!voiceEnabled) {
+      sayToast('فعّل الاستماع إلى جارفس أولًا، ثم شغّل رصد التصفيق.');
+      return;
     }
-    if (matching.some(voice => voice.voiceURI === previous)) select.value = previous;
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+      sayToast('رصد التصفيق غير مدعوم في هذا المتصفح.');
+      return;
+    }
+    try {
+      clapStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      clapContext = new AudioContext();
+      clapAnalyser = clapContext.createAnalyser();
+      clapAnalyser.fftSize = 512;
+      clapAnalyser.smoothingTimeConstant = 0;
+      clapContext.createMediaStreamSource(clapStream).connect(clapAnalyser);
+      button.textContent = 'إيقاف رصد التصفيق';
+      setMicMessage('جارفس يستمع. قل «جارفس» أو صفّق مرة واحدة.');
+      micIndicator.hidden = false;
+      sayToast('رصد التصفيق يعمل بعد إذنك للميكروفون.');
+      const samples = new Uint8Array(clapAnalyser.fftSize);
+      const detect = () => {
+        if (!clapAnalyser) return;
+        clapAnalyser.getByteTimeDomainData(samples);
+        let energy = 0;
+        for (const sample of samples) { const value = (sample - 128) / 128; energy += value * value; }
+        const now = performance.now();
+        if (Math.sqrt(energy / samples.length) > 0.28 && now - lastClapAt > 900) {
+          lastClapAt = now;
+          awaitingCommand = true;
+          setMicMessage('سمعت التصفيق، تفضل.');
+          speakJarvis('نعم، تفضل يا سيدي.');
+          clearTimeout(commandTimeout);
+          commandTimeout = setTimeout(() => { awaitingCommand = false; }, 10000);
+        }
+        clapFrame = requestAnimationFrame(detect);
+      };
+      detect();
+      logAction('تفعيل رصد التصفيق المحلي');
+    } catch (error) {
+      stopClapWake();
+      sayToast(error?.name === 'NotAllowedError' ? 'لم تسمح للميكروفون. فعّل الإذن ثم أعد المحاولة.' : 'تعذّر بدء رصد التصفيق.');
+    }
+  }
+
+  function normalizeVoiceText(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[ً-ٰٟـ]/g, '')
+      .replace(/[.,!?؟،؛:"'«»“”()\[\]{}]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function findWakeWord(transcript) {
+    const text = String(transcript || '').trim();
+    const match = text.match(/(?:jarvis|جارفس|جارفيس|جرفس|جارفز|جارفيز)/i);
+    if (!match) return null;
+    const remainder = text.slice(match.index + match[0].length).replace(/^[\s,.:;!?؟،؛-]+/, '').trim();
+    return { remainder };
+  }
+
+  // كروم يقطع النطق الطويل بعد نحو 15 ثانية، فنقسّم الكلام إلى جمل قصيرة
+  function splitForSpeech(text) {
+    const sentences = text.split(/(?<=[.!؟?؛\n])\s+/).map(part => part.trim()).filter(Boolean);
+    const chunks = [];
+    for (const sentence of sentences) {
+      const last = chunks[chunks.length - 1];
+      if (last && (last + ' ' + sentence).length <= 170) chunks[chunks.length - 1] = `${last} ${sentence}`;
+      else if (sentence.length <= 170) chunks.push(sentence);
+      else for (let index = 0; index < sentence.length; index += 170) chunks.push(sentence.slice(index, index + 170));
+    }
+    return chunks.length ? chunks : [text];
   }
 
   function speakJarvis(text, language = activeVoiceLanguage) {
-    if (!('speechSynthesis' in window)) {
-      sayToast('الرد الصوتي غير مدعوم في هذا المتصفح.');
-      return false;
-    }
-    const voices = localSpeechVoices();
-    const desiredLanguage = language.split('-')[0].toLowerCase();
-    const selectedURI = document.getElementById('voice-output')?.value;
-    const voice = voices.find(candidate => candidate.voiceURI === selectedURI && candidate.lang.toLowerCase().startsWith(desiredLanguage))
-      || voices.find(candidate => candidate.lang.toLowerCase().startsWith(desiredLanguage));
-    if (!voice) {
-      setOrbState('idle', `الرد مكتوب؛ لا يوجد صوت ${languageLabel(language)} محلي مثبت.`);
-      sayToast(`لا يوجد صوت ${languageLabel(language)} محلي مثبت في ويندوز.`);
-      return false;
-    }
-
-    window.speechSynthesis.cancel();
-    speechOutputActive = true;
-    if (recognition && isRecognizing) recognition.abort();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language;
-    utterance.voice = voice;
-    utterance.rate = 0.94;
-    utterance.pitch = 0.92;
-    setOrbState('speaking', language.startsWith('ar') ? 'جارفس يتحدث بالعربية…' : 'Jarvis is speaking…');
-    utterance.onend = () => {
-      speechOutputActive = false;
-      setOrbState(voiceEnabled ? 'listening' : 'idle', voiceEnabled ? 'أستمع لك…' : 'في خدمتك. اكتب ما تريد أو افتح المحادثة الصوتية.');
-      scheduleRecognitionRestart();
+    if (!text || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    const run = () => {
+      const selectedUri = document.getElementById('voice-output')?.value;
+      const { voices } = replyVoices(language);
+      const voice = voices.find(item => item.voiceURI === selectedUri) || voices[0];
+      const chunks = splitForSpeech(String(text));
+      synth.cancel();
+      chunks.forEach((chunk, index) => {
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.lang = voice ? voice.lang : 'ar-SA';
+        if (voice) utterance.voice = voice;
+        utterance.rate = 0.96;
+        utterance.pitch = 0.92;
+        if (index === 0) utterance.onstart = () => { speechOutputActive = true; setJarvisState('speaking'); };
+        const finish = () => { speechOutputActive = false; setJarvisState(voiceEnabled ? 'listening' : 'idle'); };
+        if (index === chunks.length - 1) utterance.onend = finish;
+        utterance.onerror = finish;
+        synth.speak(utterance);
+      });
     };
-    utterance.onerror = () => {
-      speechOutputActive = false;
-      setOrbState('idle', 'تعذّر تشغيل الصوت المحلي.');
-      scheduleRecognitionRestart();
-      sayToast('تعذّر تشغيل الصوت؛ افحص أصوات ويندوز المحلية.');
-    };
-    window.speechSynthesis.speak(utterance);
-    return true;
+    // الأصوات تُحمَّل متأخرة في كروم: ننتظرها لحظة إن لم تكن جاهزة
+    if (synth.getVoices().length) { run(); return; }
+    let started = false;
+    const go = () => { if (started) return; started = true; run(); };
+    synth.addEventListener?.('voiceschanged', go, { once: true });
+    setTimeout(go, 1200);
   }
 
-  function setMicMessage(message) {
-    if (micMessage) micMessage.textContent = message;
+  function voiceReply(text, language = 'ar-SA') {
+    const textReply = document.getElementById('voice-text-reply');
+    if (textReply) textReply.textContent = text;
+    setMicMessage(text);
+    speakJarvis(text, language);
   }
 
   function scheduleRecognitionRestart() {
     clearTimeout(restartTimeout);
-    if (!voiceEnabled || speechOutputActive) return;
+    if (!voiceEnabled || isRecognizing || !recognition) return;
     restartTimeout = setTimeout(() => {
-      if (!voiceEnabled || !recognition || isRecognizing) return;
-      try { recognition.start(); } catch { /* The browser may still be completing its previous session. */ }
-    }, 350);
-  }
-
-  function normalizeVoiceText(text) {
-    return String(text).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[؟?!.,،؛:]/g, ' ').trim();
-  }
-
-  function findWakeWord(text) {
-    const normalized = normalizeVoiceText(text);
-    for (const wakeWord of ['jarvis', 'جارفيس', 'جارفس', 'جارڤس']) {
-      const index = normalized.indexOf(wakeWord);
-      if (index >= 0) return { remainder: normalized.slice(index + wakeWord.length).trim() };
-    }
-    return null;
-  }
-
-  function voiceReply(text, language = activeVoiceLanguage) {
-    setMicMessage(text);
-    const textReply = document.getElementById('voice-text-reply');
-    if (textReply) textReply.textContent = text;
-    appendChatMessage('assistant', text);
-    speakJarvis(text, language);
+      if (!voiceEnabled || isRecognizing || !recognition) return;
+      try { recognition.start(); } catch { /* قد تكون الجلسة تعمل بالفعل. */ }
+    }, 600);
   }
 
   function runVoiceCommand(command) {
-    const normalized = normalizeVoiceText(command);
-    clearTimeout(commandTimeout);
     awaitingCommand = false;
-    if (!normalized) {
-      setMicMessage(activeVoiceLanguage === 'en-US' ? 'Listening for “Jarvis”...' : 'أستمع لكلمة «جارفس»...');
-      return;
-    }
-    if (/[\u0600-\u06ff]/.test(command)) activeVoiceLanguage = 'ar-SA';
-    else if (/[a-z]/i.test(command)) activeVoiceLanguage = 'en-US';
-
-    if (/\b(time|clock)\b|الوقت|الساعة/.test(normalized)) {
-      appendChatMessage('user', command);
-      const time = new Intl.DateTimeFormat(activeVoiceLanguage === 'en-US' ? 'en-US' : 'ar-KW', {
-        hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kuwait'
-      }).format(new Date());
-      voiceReply(activeVoiceLanguage === 'en-US' ? `The time in Kuwait is ${time}.` : `الوقت الآن في الكويت ${time}.`);
-      logAction('سؤال صوتي عن الوقت');
-      return;
-    }
-
-    if (/\b(help|what can you do|what do you do)\b|ساعدني|ماذا تستطيع|شو بتقدر|شو بتعمل/.test(normalized)) {
-      appendChatMessage('user', command);
-      const reply = activeVoiceLanguage === 'en-US'
-        ? 'I can tell you the Kuwait time and explain the current voice commands. More abilities will be added with your approval.'
-        : 'أقدر أخبرك بوقت الكويت وأشرح أوامر الصوت المتاحة. نضيف قدرات أخرى بموافقتك.';
-      voiceReply(reply);
-      logAction('طلب مساعدة صوتي');
-      return;
-    }
-
-    askLocalJarvis(command);
+    clearTimeout(commandTimeout);
+    askLocalJarvis(command, 'voice');
   }
 
-  async function askLocalJarvis(question) {
-    const textReply = document.getElementById('voice-text-reply');
-    const language = /[\u0600-\u06ff]/.test(question) ? 'ar-SA' : 'en-US';
-    activeVoiceLanguage = language;
-    appendChatMessage('user', question);
-    const pendingMessage = appendChatMessage('assistant', language === 'en-US' ? 'Thinking…' : 'جارفس يفكر…', 'pending');
-    setOrbState('thinking', language === 'en-US' ? 'Jarvis is thinking…' : 'جارفس يفكر…');
-    if (textReply) textReply.textContent = language === 'en-US' ? 'Thinking with the local model on this computer…' : 'جارٍ التفكير باستخدام النموذج المحلي على هذا الكمبيوتر…';
-    setMicMessage(language === 'en-US' ? 'Asking the local model…' : 'أسأل النموذج المحلي…');
-    localChatHistory.push({ role: 'user', content: question });
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: localChatHistory.slice(-12) })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'تعذّر الاتصال بالنموذج المحلي.');
-      const reply = data.reply;
-      pendingMessage?.remove();
-      localChatHistory.push({ role: 'assistant', content: reply });
-      localChatHistory.splice(0, Math.max(0, localChatHistory.length - 12));
-      voiceReply(reply, /[\u0600-\u06ff]/.test(reply) ? 'ar-SA' : 'en-US');
-      logAction('سؤال إلى نموذج Jarvis المحلي');
-    } catch (error) {
-      const message = error?.message || 'تعذّر الاتصال بالنموذج المحلي.';
-      pendingMessage?.remove();
-      appendChatMessage('assistant', message, 'error');
-      setOrbState('idle', message);
-      if (textReply) textReply.textContent = message;
-      setMicMessage(message);
-      sayToast(message);
-      localChatHistory.pop();
+  // كل الأوامر والأسئلة تمر إلى عقل جارفس (jarvis-core.js)
+  async function askLocalJarvis(question, source = 'text') {
+    if (!window.JarvisCore) {
+      sayToast('لم يُحمَّل عقل جارفس. أعد تحميل الصفحة.');
+      return;
     }
+    return window.JarvisCore.process(question, { source });
   }
 
   function handleVoiceTranscript(transcript) {
@@ -886,12 +838,12 @@
     }
 
     awaitingCommand = true;
-    setMicMessage(activeVoiceLanguage === 'en-US' ? 'I am listening. Say a command.' : 'أنا معك، تفضل.');
-    speakJarvis(activeVoiceLanguage === 'en-US' ? 'Yes, I am listening.' : 'نعم، تفضل.');
+    setMicMessage('أنا معك، تفضل.');
+    speakJarvis('نعم، تفضل.');
     clearTimeout(commandTimeout);
     commandTimeout = setTimeout(() => {
       awaitingCommand = false;
-      if (voiceEnabled) setMicMessage(activeVoiceLanguage === 'en-US' ? 'Listening for “Jarvis”...' : 'أستمع لكلمة «جارفس»...');
+      if (voiceEnabled) setMicMessage('أستمع لكلمة «جارفس»...');
     }, 10000);
   }
 
@@ -902,14 +854,17 @@
       sayToast('المتصفح لا يدعم التعرف المحلي على الكلام. لن نرسل صوتك إلى خدمة خارجية.');
       return;
     }
-    if (localSpeechReadyLanguage !== language) {
+    const useCloud = cloudSpeechEnabled();
+    if (!useCloud && localSpeechReadyLanguage !== language) {
       sayToast('انتظر اكتمال فحص اللغة، ثم اضغط تشغيل الاستماع مرة أخرى.');
       return;
     }
     try {
       recognition = new Recognition();
-      if (!('processLocally' in recognition)) throw new Error('لا يدعم المتصفح فرض المعالجة المحلية.');
-      recognition.processLocally = true;
+      if (!useCloud) {
+        if (!('processLocally' in recognition)) throw new Error('لا يدعم المتصفح فرض المعالجة المحلية.');
+        recognition.processLocally = true;
+      }
       recognition.lang = language;
       recognition.continuous = true;
       recognition.interimResults = false;
@@ -917,9 +872,9 @@
       recognition.onstart = () => {
         isRecognizing = true;
         micIndicator.hidden = false;
-        setOrbState('listening', language === 'en-US' ? 'Listening locally for Jarvis…' : 'أستمع محليًا لكلمة «جارفس»…');
-        setMicMessage(language === 'en-US' ? 'Listening locally for “Jarvis”...' : 'أستمع محليًا لكلمة «جارفس»...');
-        sayToast('بدأ الاستماع المحلي. قل «Jarvis» أو «جارفس».');
+        setJarvisState('listening');
+        setMicMessage(useCloud ? 'أستمع لكلمة «جارفس»...' : 'أستمع محليًا لكلمة «جارفس»...');
+        sayToast('بدأ الاستماع المحلي. قل «جارفس» أو «جارفس».');
       };
       recognition.onresult = event => {
         for (let index = event.resultIndex; index < event.results.length; index += 1) {
@@ -932,7 +887,7 @@
         if (event.error === 'not-allowed') {
           voiceEnabled = false;
           micIndicator.hidden = true;
-          showDialog('إذن الميكروفون مطلوب', `<p>لم يبدأ الاستماع. اسمح للمتصفح باستخدام الميكروفون لهذا الموقع، ثم حاول مرة أخرى.</p><div class="consent-box">Jarvis يطلب الميكروفون فقط بعد ضغط زر التشغيل، ويشترط التعرف المحلي. لن يتحول إلى خدمة سحابية.</div>`);
+          showDialog('إذن الميكروفون مطلوب', `<p>لم يبدأ الاستماع. اسمح للمتصفح باستخدام الميكروفون لهذا الموقع، ثم حاول مرة أخرى.</p><div class="consent-box">جارفس يطلب الميكروفون فقط بعد ضغط زر التشغيل، ويشترط التعرف المحلي. لن يتحول إلى خدمة سحابية.</div>`);
           return;
         }
         if (event.error === 'audio-capture') {
@@ -950,7 +905,7 @@
         if (event.error === 'network') {
           voiceEnabled = false;
           micIndicator.hidden = true;
-          showDialog('التعرف المحلي توقف', `<p>المتصفح حاول استخدام خدمة كلام عبر الإنترنت، لذلك أوقف Jarvis الاستماع ولم يرسل صوتك إليها.</p><div class="consent-box">استخدم متصفحًا يدعم حزم التعرف المحلية وثبّت حزمة اللغة المطلوبة.</div>`);
+          showDialog('التعرف المحلي توقف', `<p>المتصفح حاول استخدام خدمة كلام عبر الإنترنت، لذلك أوقف جارفس الاستماع ولم يرسل صوتك إليها.</p><div class="consent-box">استخدم متصفحًا يدعم حزم التعرف المحلية وثبّت حزمة اللغة المطلوبة.</div>`);
           return;
         }
         sayToast(`توقف التعرف المحلي (${event.error}).`);
@@ -972,8 +927,8 @@
   }
 
   function stopLocalMic() {
-    voiceEnabled = false;
     stopClapWake();
+    voiceEnabled = false;
     awaitingCommand = false;
     clearTimeout(commandTimeout);
     clearTimeout(restartTimeout);
@@ -988,25 +943,52 @@
     speechOutputActive = false;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     micIndicator.hidden = true;
+    setJarvisState('idle');
     logAction('إيقاف الاستماع الصوتي المحلي');
-    setOrbState('idle', 'في خدمتك. اكتب ما تريد أو افتح المحادثة الصوتية.');
     sayToast('توقف الاستماع وأُلغي الرد الصوتي الجاري.');
   }
 
   function voiceDialog() {
-    showDialog('المحادثة مع Jarvis', `<p>اختر لغة الميكروفون ثم فعّل الاستماع. قل «Jarvis» أو «جارفس» لتبدأ. يمكنك أيضًا كتابة أسئلتك بالعربية أو الإنجليزية؛ يجيب نموذج محلي على هذا الكمبيوتر فقط.</p>
+    showDialog('المحادثة مع جارفس', `<p>اختر لغة الميكروفون ثم فعّل الاستماع. قل «جارفس» لتبدأ. يمكنك أيضًا كتابة أسئلتك؛ يختار جارفس النموذج المتاح تلقائيًا.</p>
+      <form id="preferred-name-form"><label class="field-label" for="preferred-name">كيف تحب أناديك؟</label><div class="split"><input class="text-field" id="preferred-name" maxlength="40" placeholder="يا عمر، يا صديقي، Boss، bro"><button class="secondary-button" type="submit">حفظ اللقب</button></div></form>
+      <p class="muted">أو قل: «جارفس، ناديني يا عمر». يُحفظ تفضيلك على هذا الجهاز فقط. اترك الخانة فارغة واختر حفظ اللقب لإزالة الاسم.</p>
       <label class="field-label" for="voice-language">لغة الكلام والتعرّف</label>
-      <select class="text-field" id="voice-language"><option value="ar-SA">العربية</option><option value="en-US">English</option></select>
+      <select class="text-field" id="voice-language"><option value="ar-SA">العربية</option></select>
       <label class="field-label" for="voice-output">صوت الرد المحلي</label>
       <select class="text-field" id="voice-output"><option value="">جارٍ فحص الأصوات المحلية...</option></select>
+      <p class="muted" id="voice-output-hint" aria-live="polite"></p>
+      <label class="check-row"><input type="checkbox" id="voice-online"> اسمح لجارفس بالكلام بصوت عربي من خدمة المتصفح عند عدم وجود صوت عربي محلي (نص الرد فقط يُرسل)</label>
+      <label class="check-row"><input type="checkbox" id="voice-cloud"> اسمح بالتعرف على الكلام عبر خدمة المتصفح (أسهل وأدق، لكن قد يُرسل المتصفح صوتك إلى خدمته)</label>
       <div class="consent-box" id="voice-support" aria-live="polite">جارٍ فحص دعم التعرف المحلي وحزمة اللغة...</div>
-      <div class="button-row"><button class="primary-button" id="voice-start" type="button" disabled>تفعيل الاستماع إلى Jarvis</button><button class="secondary-button" id="clap-toggle" type="button">تفعيل الاستيقاظ بالتصفيق</button><button class="secondary-button" id="voice-mic-test" type="button">فحص الميكروفون</button><button class="secondary-button" id="voice-install" type="button" disabled>تجهيز اللغة على هذا الجهاز</button><button class="secondary-button" id="voice-check" type="button">إعادة فحص اللغة</button><button class="secondary-button" id="voice-test" type="button">اختبار الرد الصوتي</button></div>
-      <form id="voice-text-form"><label class="field-label" for="voice-text-command">اكتب سؤالًا بالعربية أو الإنجليزية</label><div class="split"><input class="text-field" id="voice-text-command" maxlength="240" placeholder="مثال: اشرح لي الكسور / Explain fractions" required><button class="primary-button" type="submit">إرسال</button></div></form><p class="consent-box" id="voice-text-reply" aria-live="polite">المحادثة تستخدم Qwen 3 VL 2B المثبّت محليًا. لا حاجة إلى حساب أو مفتاح API، ولا تُرسل الرسائل إلى خدمة خارجية.</p>
+      <div class="button-row"><button class="primary-button" id="voice-start" type="button" disabled>تفعيل الاستماع إلى جارفس</button><button class="secondary-button" id="clap-toggle" type="button">تفعيل الاستيقاظ بالتصفيق</button><button class="secondary-button" id="voice-mic-test" type="button">فحص الميكروفون</button><button class="secondary-button" id="voice-install" type="button" disabled>تجهيز اللغة على هذا الجهاز</button><button class="secondary-button" id="voice-check" type="button">إعادة فحص اللغة</button><button class="secondary-button" id="voice-test" type="button">اختبار الرد الصوتي</button></div>
+      <form id="voice-text-form"><label class="field-label" for="voice-text-command">اكتب سؤالك بالعربية أو الإنجليزية</label><div class="split"><input class="text-field" id="voice-text-command" maxlength="240" placeholder="مثال: اشرح لي الكسور / Explain fractions" required><button class="primary-button" type="submit">إرسال</button></div></form><p class="consent-box" id="voice-text-reply" aria-live="polite">قد يُرسل نص المحادثة إلى خدمة خارجية إذا كان لها مفتاح محفوظ في إعدادك؛ وإلا يستخدم Jarvis النموذج المحلي على هذا الكمبيوتر.</p>
       <p class="muted">الميكروفون يعمل فقط إذا كان المتصفح يوفّر التعرف المحلي وحزمة اللغة. إن لم توجد حزمة عربية، يمكنك استخدام الكتابة الآن من دون تغيير لغة ويندوز. الصوت العربي المنطوق يحتاج صوتًا عربيًا محليًا مثبتًا؛ لن نستخدم صوتًا سحابيًا.</p>`, []);
+    const preferredNameInput = document.getElementById('preferred-name');
+    try { preferredNameInput.value = JSON.parse(localStorage.getItem('jarvis-preferred-name-v1') || '""') || ''; } catch { preferredNameInput.value = ''; }
+    document.getElementById('preferred-name-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const preferredName = preferredNameInput.value.replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      try { localStorage.setItem('jarvis-preferred-name-v1', JSON.stringify(preferredName)); } catch { /* التخزين غير متاح */ }
+      preferredNameInput.value = preferredName;
+      sayToast(preferredName ? `حفظت طريقة مناداتك: ${preferredName}` : 'أزلت اللقب المحفوظ.');
+    });
     activeVoiceLanguage = selectedVoiceLanguage();
     document.getElementById('voice-language').addEventListener('change', event => {
       activeVoiceLanguage = event.target.value;
       refreshSpeechVoices();
+      inspectLocalSpeech(activeVoiceLanguage);
+    });
+    const onlineBox = document.getElementById('voice-online');
+    onlineBox.checked = onlineVoicesAllowed();
+    onlineBox.addEventListener('change', () => {
+      try { localStorage.setItem('jarvis-online-voice', onlineBox.checked ? '1' : '0'); } catch { /* التخزين غير متاح */ }
+      refreshSpeechVoices();
+      inspectLocalSpeech(activeVoiceLanguage);
+    });
+    const cloudBox = document.getElementById('voice-cloud');
+    cloudBox.checked = cloudSpeechEnabled();
+    cloudBox.addEventListener('change', () => {
+      try { localStorage.setItem('jarvis-cloud-speech', cloudBox.checked ? '1' : '0'); } catch { /* التخزين غير متاح */ }
       inspectLocalSpeech(activeVoiceLanguage);
     });
     document.getElementById('voice-start').addEventListener('click', startLocalMic);
@@ -1018,19 +1000,63 @@
       const command = input.value.trim();
       if (!command) return;
       input.value = '';
-      const normalized = normalizeVoiceText(command);
-      if (/\b(time|clock)\b|الوقت|الساعة/.test(normalized)) runVoiceCommand(command);
-      else if (/\b(help|what can you do|what do you do)\b|ساعدني|ماذا تستطيع|شو بتقدر|شو بتعمل/.test(normalized)) runVoiceCommand(command);
-      else askLocalJarvis(command);
+      askLocalJarvis(command, 'text');
     });
     document.getElementById('voice-install').addEventListener('click', installLocalSpeechLanguage);
     document.getElementById('voice-check').addEventListener('click', () => inspectLocalSpeech(activeVoiceLanguage));
     document.getElementById('voice-test').addEventListener('click', () => {
       refreshSpeechVoices();
-      speakJarvis(activeVoiceLanguage === 'en-US' ? 'Hello. I am Jarvis, and I am ready.' : 'مرحبًا، أنا جارفس. الصوت المحلي يعمل.');
+      speakJarvis('مرحبًا سيدي، أنا جارفس. هكذا أتكلم معك بالعربية.');
     });
     refreshSpeechVoices();
     inspectLocalSpeech(activeVoiceLanguage);
+  }
+
+  // زر «تحدث مع جارفس»: يستمع لأمر واحد بدون كلمة التنبيه
+  function listenOnce() {
+    if (voiceEnabled) {
+      awaitingCommand = true;
+      setMicMessage('أنا معك، تفضل.');
+      speakJarvis('تفضل، سيدي.');
+      return;
+    }
+    const Recognition = speechRecognitionConstructor();
+    if (!Recognition) {
+      sayToast('هذا المتصفح لا يدعم التعرف على الكلام. استخدم كروم أو إيدج، أو اكتب أمرك في الشريط.');
+      document.getElementById('cmd-input')?.focus();
+      return;
+    }
+    const useCloud = cloudSpeechEnabled();
+    const single = new Recognition();
+    if (!useCloud) {
+      if (!('processLocally' in single)) {
+        voiceDialog();
+        sayToast('لتتحدث مع جارفس فعّل «التعرف عبر خدمة المتصفح» أو اكتب أمرك في الشريط.');
+        return;
+      }
+      single.processLocally = true;
+    }
+    single.lang = 'ar-SA';
+    single.continuous = false;
+    single.interimResults = false;
+    single.maxAlternatives = 1;
+    let heard = false;
+    single.onstart = () => { setJarvisState('listening'); sayToast('أسمعك، سيدي… تحدث الآن.'); };
+    single.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript;
+      if (!transcript) return;
+      heard = true;
+      askLocalJarvis(transcript, 'voice');
+    };
+    single.onerror = event => {
+      setJarvisState('idle');
+      if (event.error === 'no-speech' || event.error === 'aborted') { sayToast('لم أسمع شيئًا، سيدي. اضغط وتحدث مرة أخرى.'); return; }
+      if (event.error === 'not-allowed') { showDialog('إذن الميكروفون مطلوب', '<p>اسمح للمتصفح باستخدام الميكروفون لهذا الموقع من رمز القفل بجانب العنوان، ثم أعد المحاولة.</p>', [{ label: 'إغلاق', onClick: closeDialog }]); return; }
+      if (event.error === 'language-not-supported' || event.error === 'service-not-allowed' || event.error === 'network') { voiceDialog(); sayToast('فعّل «التعرف عبر خدمة المتصفح» أو ثبّت حزمة اللغة العربية.'); return; }
+      sayToast(`تعذّر الاستماع (${event.error}). يمكنك الكتابة في الشريط.`);
+    };
+    single.onend = () => { if (!heard && document.body.dataset.jarvis === 'listening') setJarvisState('idle'); };
+    try { single.start(); } catch { sayToast('الميكروفون مشغول. أعد المحاولة بعد لحظة.'); }
   }
 
   async function testMicrophone() {
@@ -1066,17 +1092,17 @@
   }
 
   function openWhatsApp() {
-    showDialog('إعداد رسالة واتساب', `<p>اكتب الرقم الدولي ونص الرسالة. سيعرض Jarvis الرقم والرسالة عليك أولًا؛ بعدها يفتح محادثة WhatsApp برسالة جاهزة، وتضغط أنت «إرسال» داخل واتساب.</p><form id="whatsapp-draft-form"><label class="field-label" for="wa-phone">رقم المستلم الدولي</label><input class="text-field" id="wa-phone" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="مثال: 9655XXXXXXX"><label class="field-label" for="wa-message">نص الرسالة</label><textarea class="text-area" id="wa-message" maxlength="4000" required placeholder="اكتب الرسالة بالعربي أو الإنجليزي"></textarea><div class="button-row"><button class="primary-button" type="submit">مراجعة الرسالة</button></div></form><div class="consent-box">لا يقرأ Jarvis الرسائل الواردة ولا يرسل تلقائيًا. الرقم والرسالة يذهبان إلى WhatsApp فقط بعد مراجعتك وضغطك زر فتح المحادثة.</div>`);
+    showDialog('إعداد رسالة واتساب', `<p>اكتب الرقم الدولي ونص الرسالة. سيعرض جارفس الرقم والرسالة عليك أولًا؛ بعدها يفتح محادثة واتساب برسالة جاهزة، وتضغط أنت «إرسال» داخل واتساب.</p><form id="whatsapp-draft-form"><label class="field-label" for="wa-phone">رقم المستلم الدولي</label><input class="text-field" id="wa-phone" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="مثال: 9655XXXXXXX"><label class="field-label" for="wa-message">نص الرسالة</label><textarea class="text-area" id="wa-message" maxlength="4000" required placeholder="اكتب الرسالة بالعربي"></textarea><div class="button-row"><button class="primary-button" type="submit">مراجعة الرسالة</button></div></form><div class="consent-box">لا يقرأ جارفس الرسائل الواردة ولا يرسل تلقائيًا. الرقم والرسالة يذهبان إلى واتساب فقط بعد مراجعتك وضغطك زر فتح المحادثة.</div>`);
     document.getElementById('whatsapp-draft-form').addEventListener('submit', event => {
       event.preventDefault();
       const phone = document.getElementById('wa-phone').value.replace(/[^\d]/g, '');
       const message = document.getElementById('wa-message').value.trim();
       if (phone.length < 8 || phone.length > 15 || !message) { sayToast('اكتب رقمًا دوليًا صحيحًا ورسالة.'); return; }
-      showDialog('راجع قبل فتح واتساب', `<p>المستلم: <strong dir="ltr">${escapeHtml(phone)}</strong></p><p>نص الرسالة:</p><div class="consent-box" dir="auto">${escapeHtml(message).replace(/\n/g, '<br>')}</div><p>فتح الرابط يشارك الرقم ونص المسودة مع WhatsApp لعرضهما في المحادثة. لن تُرسل الرسالة حتى تضغط «إرسال» داخل WhatsApp.</p>`, [
+      showDialog('راجع قبل فتح واتساب', `<p>المستلم: <strong dir="ltr">${escapeHtml(phone)}</strong></p><p>نص الرسالة:</p><div class="consent-box" dir="auto">${escapeHtml(message).replace(/\n/g, '<br>')}</div><p>فتح الرابط يشارك الرقم ونص المسودة مع واتساب لعرضهما في المحادثة. لن تُرسل الرسالة حتى تضغط «إرسال» داخل واتساب.</p>`, [
         { label: 'فتح المحادثة بالمسودة', kind: 'primary', onClick: () => {
           const opened = openExternal(`https://wa.me/${encodeURIComponent(phone)}?text=${encodeURIComponent(message)}`);
           if (!opened) { sayToast('اسمح بفتح تبويب جديد من المتصفح.'); return; }
-          logAction(`تجهيز مسودة WhatsApp للرقم المنتهي بـ${phone.slice(-4)}`);
+          logAction(`تجهيز مسودة واتساب للرقم المنتهي بـ${phone.slice(-4)}`);
           closeDialog();
         } },
         { label: 'تعديل', onClick: openWhatsApp },
@@ -1087,48 +1113,11 @@
 
   function openNetworkStatus() {
     const online = navigator.onLine;
-    showDialog('اتصال الإنترنت', `${card('حالة المتصفح', online ? 'متصل بالشبكة' : 'غير متصل بالشبكة', online ? 'المتصفح يرى اتصالًا بالشبكة؛ هذا لا يضمن أن كل المواقع تعمل.' : 'المتصفح لا يرى اتصالًا بالشبكة.')}<p>Jarvis يعرض الحالة ويفتح إعدادات ويندوز؛ صفحة الويب لا تغيّر اتصال Wi‑Fi بنفسها.</p>`, [
+    showDialog('اتصال الإنترنت', `${card('حالة المتصفح', online ? 'متصل بالشبكة' : 'غير متصل بالشبكة', online ? 'المتصفح يرى اتصالًا بالشبكة؛ هذا لا يضمن أن كل المواقع تعمل.' : 'المتصفح لا يرى اتصالًا بالشبكة.')}<p>جارفس يعرض الحالة ويفتح إعدادات ويندوز؛ صفحة الويب لا تغيّر اتصال Wi‑Fi بنفسها.</p>`, [
       { label: 'إعدادات الشبكة في ويندوز', kind: 'primary', onClick: () => { window.location.href = 'ms-settings:network'; logAction('فتح إعدادات شبكة ويندوز بطلب المستخدم'); } },
       { label: 'تحديث الحالة', onClick: openNetworkStatus },
       { label: 'إغلاق', onClick: closeDialog }
     ]);
-  }
-
-  function openWindowsSettings(uri, label) {
-    logAction(`فتح إعدادات ويندوز: ${label}`);
-    window.location.href = uri;
-  }
-
-  function printTestPage() {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) { sayToast('اسمح بفتح نافذة الطباعة لهذا الموقع ثم أعد المحاولة.'); return; }
-    printWindow.document.open();
-    printWindow.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>صفحة اختبار Jarvis</title><style>body{font:22px Segoe UI,Tahoma,Arial,sans-serif;margin:60px;color:#123}h1{color:#06738a}p{line-height:1.8}</style><h1>صفحة اختبار الطابعة · Jarvis</h1><p>إذا ظهرت هذه الصفحة في معاينة الطباعة، اختر الطابعة ثم اضغط «طباعة» لإكمال الإجراء.</p><p>هذه الصفحة لا تُطبع تلقائيًا؛ يمكنك إلغاء نافذة الطباعة.</p></html>');
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 250);
-    logAction('فتح معاينة صفحة اختبار الطابعة');
-  }
-
-  function openDeviceControl() {
-    showDialog('التحكم بالأجهزة والصلاحيات', `<p>من هنا تفتح إعدادات الأجهزة أو تبدأ إجراءً بموافقتك. Jarvis لا يغيّر إعدادًا ولا يرسل أمرًا للجهاز بالخلفية.</p>
-      ${card('الكمبيوتر', 'لقطة الشاشة متاحة بإذنك', 'التحكم الكامل بالماوس والبرامج يحتاج جسر سطح مكتب محليًا غير موصول حاليًا.')}
-      ${card('الطابعة', 'إعدادات ويندوز', 'يمكنك فتح إعدادات الطابعة أو طلب صفحة اختبار؛ الطباعة لا تتم إلا بعد ضغطك «طباعة».')}
-      ${card('الإنترنت', onlineStatusLabel(), 'عرض الحالة وفتح إعدادات الشبكة متاحان. تغيير Wi‑Fi يتم يدويًا من ويندوز.')}
-      ${card('التلفزيون والهاتف', 'غير مقترنين', 'التحكم المباشر يحتاج جهازًا متوافقًا وإقرانًا. الأزرار تفتح إعدادات ويندوز فقط.')}
-      <div class="button-row quick-access-actions"><button class="primary-button" id="device-screen" type="button">معاينة الشاشة بإذني</button><button class="secondary-button" id="device-computer-settings" type="button">إعدادات الكمبيوتر</button><button class="primary-button" id="device-print-test" type="button">معاينة صفحة اختبار للطابعة</button><button class="secondary-button" id="device-printer-settings" type="button">إعدادات الطابعة</button><button class="secondary-button" id="device-network-settings" type="button">إعدادات الإنترنت</button><button class="secondary-button" id="device-tv-pair" type="button">إعدادات ربط التلفزيون</button><button class="secondary-button" id="device-phone-pair" type="button">إعدادات ربط الهاتف</button></div>
-      <p class="muted">كلمة «Jarvis» والتصفيق المحلي يعملان بعد تشغيلهما يدويًا من إعدادات الصوت. التعرّف على إشارة اليد والتحكم المباشر بالأجهزة يحتاجان جسرًا محليًا ونموذج رؤية/إقرانًا مناسبًا.</p>`);
-    document.getElementById('device-screen').addEventListener('click', () => { closeDialog(); openScreenVision(); });
-    document.getElementById('device-computer-settings').addEventListener('click', () => openWindowsSettings('ms-settings:system', 'الكمبيوتر'));
-    document.getElementById('device-print-test').addEventListener('click', printTestPage);
-    document.getElementById('device-printer-settings').addEventListener('click', () => openWindowsSettings('ms-settings:printers', 'الطابعات'));
-    document.getElementById('device-network-settings').addEventListener('click', () => openWindowsSettings('ms-settings:network', 'الإنترنت'));
-    document.getElementById('device-tv-pair').addEventListener('click', () => openWindowsSettings('ms-settings:connecteddevices', 'الأجهزة والتلفزيون'));
-    document.getElementById('device-phone-pair').addEventListener('click', () => openWindowsSettings('ms-settings:mobile-devices', 'الهاتف'));
-  }
-
-  function onlineStatusLabel() {
-    return navigator.onLine ? 'المتصفح متصل' : 'المتصفح غير متصل';
   }
 
   function weatherDescription(code) {
@@ -1137,7 +1126,7 @@
   }
 
   function openLocationWeather() {
-    showDialog('الموقع والطقس', `<p>اضغط الزر ليطلب المتصفح إذن الموقع. لجلب الطقس تُرسل الإحداثيات إلى Open‑Meteo؛ Jarvis لا يحفظ موقعك.</p><div class="consent-box">خدمة الطقس مجانية للاستخدام الشخصي ولا تحتاج مفتاح API، لكنها تحتاج الإنترنت. يمكنك رفض إذن الموقع.</div><div id="location-weather-result" class="consent-box" aria-live="polite">لم يُطلب موقعك بعد.</div>`, [
+    showDialog('الموقع والطقس', `<p>اضغط الزر ليطلب المتصفح إذن الموقع. لجلب الطقس تُرسل الإحداثيات إلى Open‑Meteo؛ جارفس لا يحفظ موقعك.</p><div class="consent-box">خدمة الطقس مجانية للاستخدام الشخصي ولا تحتاج مفتاح API، لكنها تحتاج الإنترنت. يمكنك رفض إذن الموقع.</div><div id="location-weather-result" class="consent-box" aria-live="polite">لم يُطلب موقعك بعد.</div>`, [
       { label: 'اعرض موقعي والطقس', kind: 'primary', onClick: getLocationAndWeather },
       { label: 'إغلاق', onClick: closeDialog }
     ]);
@@ -1189,27 +1178,131 @@
   }
 
   function openSettings() {
-    showDialog('الإعدادات والصلاحيات', `${card('الكاميرا', 'غير مفعّلة', 'سيطلب Jarvis إذنها عند بناء ميزة الرؤية.')} ${card('الميكروفون', voiceEnabled ? 'استماع محلي يعمل' : 'متوقف', voiceEnabled ? 'يبحث محليًا عن كلمة Jarvis. أوقفه من زر الشاشة.' : 'يبدأ بعد ضغط زر الصوت ومنح إذن المتصفح.')} ${card('Gemini API', 'غير متصل', 'لا يوجد مفتاح محفوظ. لا تلصق مفتاحًا في هذه الصفحة أو في المحادثة.')} ${card('واتساب', 'غير متصل', 'الحساب شخصي؛ سنعرض المسودة ونطلب موافقتك قبل الإرسال.')}<div class="consent-box">أي تسجيل دخول أو مفتاح API أو إذن ويندوز يبقى تحت سيطرتك. التعرف الصوتي لا يعمل إذا لم يستطع المتصفح ضمان المعالجة على الجهاز.</div>`);
+    showDialog('الإعدادات والصلاحيات', `${card('الكاميرا', 'غير مفعّلة', 'سيطلب جارفس إذنها عند استخدام ميزة الرؤية.')} ${card('الميكروفون', voiceEnabled ? 'استماع محلي يعمل' : 'متوقف', voiceEnabled ? 'يبحث محليًا عن كلمة جارفس.' : 'يبدأ بعد ضغط زر الصوت ومنح إذن المتصفح.')} ${card('الخدمة الخارجية', 'اختيارية', 'المعالجة المحلية هي الافتراضية. أضف مفتاحًا واحدًا اختياريًا من الإعدادات.')} ${card('واتساب', 'غير متصل', 'الحساب الشخصي غير مرتبط؛ لا يرسل جارفس رسائل.')}<div class="consent-box">أي إذن للميكروفون أو مشاركة الشاشة يطلبه المتصفح عند استخدام الميزة. تغييرات الأجهزة تتطلب موافقتك.</div>`);
+  }
+
+  async function deviceStatus() {
+    try { const response = await fetch('/api/devices/status', { cache: 'no-store' }); return response.ok ? response.json() : {}; }
+    catch { return {}; }
+  }
+
+  async function runDeviceAction(payload, label) {
+    if (!window.confirm(`هل توافق على تنفيذ هذا الإجراء الآن؟\n\n${label}`)) return false;
+    try {
+      const response = await fetch('/api/devices/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'تعذّر تنفيذ الإجراء.');
+      sayToast('تم تنفيذ الإجراء بعد موافقتك.');
+      logAction(label);
+      return true;
+    } catch (error) { sayToast(error.message); return false; }
+  }
+
+  async function openDeviceControl() {
+    const status = await deviceStatus();
+    showDialog('لوحة الأجهزة', `<p>كل إجراء يطلب موافقتك مباشرة قبل التنفيذ. إعدادات الربط تحفظ على هذا الكمبيوتر في ملف مستثنى من GitHub.</p>
+      ${card('الكمبيوتر', 'متصل محليًا', 'فتح إعدادات Windows أو معاينة الشاشة بإذنك.')}
+      ${card('الطابعة', status.printer ? 'مهيأة' : 'تحتاج اسمًا اختياريًا', 'الطباعة تتطلب تأكيدًا مستقلًا قبل إرسال النص للطابعة.')}
+      ${card('المنزل والتلفزيون', status.homeAssistant ? 'Home Assistant مهيأ' : 'غير مربوط', 'استخدم Home Assistant مع عنوان الخادم ورمز وصول محلي.')}
+      ${card('الهاتف والإشعارات', status.ntfy ? 'قناة الإشعارات مهيأة' : 'غير مربوط', 'الإشعار يرسل نصًا فقط بعد موافقتك.')}
+      ${card('تشغيل الأجهزة', status.wakeOnLan ? 'Wake-on-LAN مهيأ' : 'غير مربوط', 'يرسل حزمة تشغيل إلى عنوان الجهاز المحفوظ.')}
+      <div class="button-row quick-access-actions"><button class="primary-button" id="device-screen" type="button">معاينة الشاشة</button><button class="secondary-button" id="device-computer-settings" type="button">إعدادات الكمبيوتر</button><button class="primary-button" id="device-print" type="button">طباعة نص تجريبي</button><button class="secondary-button" id="device-printer-settings" type="button">إعدادات الطابعة</button><button class="secondary-button" id="device-network-settings" type="button">إعدادات الإنترنت</button><button class="secondary-button" id="device-config" type="button">إعدادات ربط الأجهزة</button></div>
+      <div class="split"><label class="field-label" for="device-entity">مُعرّف جهاز المنزل (مثل light.living_room)</label><input class="text-field" id="device-entity" placeholder="light.living_room"><button class="secondary-button" id="device-light-on" type="button">تشغيل الضوء</button><button class="secondary-button" id="device-light-off" type="button">إطفاء الضوء</button></div>
+      <div class="split"><button class="secondary-button" id="device-tv-on" type="button">تشغيل التلفزيون المرتبط</button><button class="secondary-button" id="device-tv-off" type="button">إيقاف التلفزيون المرتبط</button></div>
+      <div class="split"><label class="field-label" for="device-message">نص إشعار الهاتف</label><input class="text-field" id="device-message" maxlength="1000" placeholder="اكتب الإشعار"><button class="secondary-button" id="device-notify" type="button">إرسال الإشعار</button></div>
+      <button class="secondary-button" id="device-wake" type="button">إرسال أمر تشغيل للجهاز</button>
+      <p class="muted">الربط المباشر بالطابعة والتلفزيون والهاتف يحتاج إعدادًا وبيانات جهازك. الأزرار لا تدّعي الاتصال قبل اكتماله.</p>`);
+    document.getElementById('device-screen').addEventListener('click', () => { closeDialog(); openScreenVision(); });
+    document.getElementById('device-computer-settings').addEventListener('click', () => openWindowsSettings('ms-settings:system', 'الكمبيوتر'));
+    document.getElementById('device-printer-settings').addEventListener('click', () => openWindowsSettings('ms-settings:printers', 'الطابعات'));
+    document.getElementById('device-network-settings').addEventListener('click', () => openWindowsSettings('ms-settings:network', 'الإنترنت'));
+    document.getElementById('device-print').addEventListener('click', () => runDeviceAction({ action: 'print', text: 'صفحة اختبار للطابعة · جارفس' }, 'طباعة صفحة اختبار'));
+    document.getElementById('device-light-on').addEventListener('click', () => runDeviceAction({ action: 'home_assistant', domain: 'light', service: 'turn_on', entityId: document.getElementById('device-entity').value.trim() }, 'تشغيل ضوء المنزل'));
+    document.getElementById('device-light-off').addEventListener('click', () => runDeviceAction({ action: 'home_assistant', domain: 'light', service: 'turn_off', entityId: document.getElementById('device-entity').value.trim() }, 'إطفاء ضوء المنزل'));
+    document.getElementById('device-tv-on').addEventListener('click', () => runDeviceAction({ action: 'home_assistant', domain: 'media_player', service: 'turn_on', entityId: document.getElementById('device-entity').value.trim() }, 'تشغيل التلفزيون المرتبط'));
+    document.getElementById('device-tv-off').addEventListener('click', () => runDeviceAction({ action: 'home_assistant', domain: 'media_player', service: 'turn_off', entityId: document.getElementById('device-entity').value.trim() }, 'إيقاف التلفزيون المرتبط'));
+    document.getElementById('device-notify').addEventListener('click', () => runDeviceAction({ action: 'ntfy', text: document.getElementById('device-message').value.trim() }, 'إرسال إشعار إلى الهاتف'));
+    document.getElementById('device-wake').addEventListener('click', () => runDeviceAction({ action: 'wake' }, 'إرسال أمر تشغيل Wake-on-LAN'));
+    document.getElementById('device-config').addEventListener('click', openDeviceConfig);
+    if (status.webhooks?.length) {
+      const hook = status.webhooks[0];
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'secondary-button'; button.textContent = `تشغيل: ${hook}`;
+      button.addEventListener('click', () => {
+        const text = window.prompt('ما النص الذي تريد إرساله مع الإجراء؟');
+        if (text !== null) runDeviceAction({ action: 'webhook', name: hook, text }, `تشغيل الإجراء المحفوظ: ${hook}`);
+      });
+      document.getElementById('device-config').before(button);
+    }
+  }
+
+  async function openDeviceConfig() {
+    showDialog('إعداد ربط الأجهزة', `<p>تُحفظ المعلومات في <code>jarvis-config.json</code> محليًا. لا تشارك هذا الملف ولا ترفعه إلى GitHub.</p>
+      <label class="field-label" for="config-printer">اسم الطابعة (اختياري)</label><input class="text-field" id="config-printer" maxlength="120" placeholder="اسم الطابعة في Windows">
+      <label class="field-label" for="config-ha-url">عنوان Home Assistant</label><input class="text-field" id="config-ha-url" type="url" placeholder="http://homeassistant.local:8123">
+      <label class="field-label" for="config-ha-token">رمز الوصول الطويل</label><input class="text-field" id="config-ha-token" type="password" autocomplete="off" placeholder="اتركه فارغًا للإبقاء على الرمز المحفوظ">
+      <label class="field-label" for="config-ntfy">اسم قناة إشعارات الهاتف</label><input class="text-field" id="config-ntfy" maxlength="64" placeholder="اسم خاص غير سهل التخمين">
+      <label class="field-label" for="config-mac">عنوان MAC للجهاز</label><input class="text-field" id="config-mac" maxlength="17" dir="ltr" placeholder="AA:BB:CC:DD:EE:FF">
+      <label class="field-label" for="config-hook-name">اسم رابط الإجراء (اختياري)</label><input class="text-field" id="config-hook-name" maxlength="80" placeholder="مثال: مشهد المساء">
+      <label class="field-label" for="config-hook-url">رابط Webhook (اختياري)</label><input class="text-field" id="config-hook-url" type="url" placeholder="https://...">
+      <div id="device-config-result" class="consent-box" aria-live="polite">لن تُرسل بيانات الأجهزة إلى GitHub.</div>`, [
+      { label: 'حفظ على هذا الجهاز', kind: 'primary', onClick: async () => {
+        const hookName = document.getElementById('config-hook-name').value.trim();
+        const hookUrl = document.getElementById('config-hook-url').value.trim();
+        const homeAssistant = { url: document.getElementById('config-ha-url').value.trim(), token: document.getElementById('config-ha-token').value.trim() };
+        const result = document.getElementById('device-config-result');
+        try {
+          const response = await fetch('/api/devices/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ printer: document.getElementById('config-printer').value.trim(), homeAssistant, ntfy: { topic: document.getElementById('config-ntfy').value.trim() }, wakeOnLan: { mac: document.getElementById('config-mac').value.trim() }, webhooks: hookName && hookUrl ? [{ name: hookName, url: hookUrl }] : undefined }) });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'لم أستطع حفظ الإعدادات.');
+          result.textContent = 'حُفظت الإعدادات محليًا.';
+          logAction('حفظ إعداد ربط الأجهزة');
+        } catch (error) { result.textContent = error.message; }
+      } },
+      { label: 'إغلاق', onClick: closeDialog }
+    ]);
+  }
+
+  function openWindowsSettings(uri, label) {
+    logAction(`فتح إعدادات Windows: ${label}`);
+    window.location.href = uri;
   }
 
   function openProviders() {
-    showDialog('نماذج الذكاء الاصطناعي', `${card('Qwen3‑VL 2B · Ollama', 'محلي على هذا الجهاز', 'موصول للمحادثة والأسئلة بالعربية والإنجليزية. لا يحتاج حسابًا أو مفتاح API.')}<p class="muted">أي نموذج إضافي أو خدمة خارجية لن تُفعّل إلا بعد توضيح التنزيل والخصوصية والتكلفة وموافقتك.</p>`);
+    showDialog('نماذج الذكاء الاصطناعي', `${card('Qwen3‑VL 2B · Ollama', 'محلي على هذا الجهاز', 'موصول للمحادثة والأسئلة بالعربية. لا يحتاج حسابًا أو مفتاح API.')}<p class="muted">أي نموذج إضافي أو خدمة خارجية لن تُفعّل إلا بعد توضيح التنزيل والخصوصية والتكلفة وموافقتك.</p>`);
   }
 
   function openSystem() {
-    showDialog('حالة الأنظمة', `${card('واجهة Jarvis', 'تعمل محليًا', 'الخلفية والأزرار التفاعلية جاهزة.')} ${card('التعرّف الصوتي', voiceEnabled ? 'استماع محلي يعمل' : 'متوقف', voiceEnabled ? 'كلمة التنبيه مفعّلة محليًا.' : 'يبدأ بعد ضغط زر الصوت وتوفر حزمة اللغة.')} ${card('مشاركة الشاشة', 'محلية وبطلبك', 'لا تبدأ إلا عند الضغط على زر المشاركة واختيار الشاشة بنفسك.')} ${card('وصف الشاشة', 'لا يوجد نموذج محلي بعد', 'لا تُرسل أي لقطة إلى خدمة خارجية.')}${card('واتساب والتحكم بالكمبيوتر', 'غير مرتبطين', 'لا توجد عمليات إرسال أو تحكم تعمل في الخلفية.')}`, [
+    showDialog('حالة الأنظمة', `${card('واجهة جارفس', 'تعمل محليًا', 'الخلفية والأزرار التفاعلية جاهزة.')} ${card('التعرّف الصوتي', voiceEnabled ? 'استماع محلي يعمل' : 'متوقف', voiceEnabled ? 'كلمة التنبيه مفعّلة محليًا.' : 'يبدأ بعد ضغط زر الصوت وتوفر حزمة اللغة.')} ${card('مشاركة الشاشة', 'محلية وبطلبك', 'لا تبدأ إلا عند الضغط على زر المشاركة واختيار الشاشة بنفسك.')} ${card('وصف الشاشة', 'لا يوجد نموذج محلي بعد', 'لا تُرسل أي لقطة إلى خدمة خارجية.')}${card('واتساب والتحكم بالكمبيوتر', 'غير مرتبطين', 'لا توجد عمليات إرسال أو تحكم تعمل في الخلفية.')}`, [
       { label: 'معاينة الشاشة محليًا', kind: 'primary', onClick: openScreenVision },
       { label: 'إغلاق', onClick: closeDialog }
     ]);
   }
 
+  async function createProject(prompt, kind = 'app', projectId = '') {
+    showDialog('جارفس ينشئ المشروع', '<p>أرسل الوصف إلى نموذج Ollama المحلي، ثم أحفظ نسخة جديدة داخل مجلد creations/ على هذا الجهاز.</p><div class="consent-box" id="project-status">جارٍ الإنشاء…</div>');
+    try {
+      const response = await fetch('/api/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, kind, projectId }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'تعذّر إنشاء المشروع.');
+      if (!/^[a-f0-9-]{36}\.html$/i.test(String(data.url || '').replace('/creations/', ''))) throw new Error('رابط المعاينة غير صالح.');
+      try { localStorage.setItem('jarvis-last-project-v1', data.projectId); } catch { /* التخزين غير متاح */ }
+      showDialog('معاينة المشروع', `<p>${escapeHtml(data.title || 'مشروع جديد')}</p><iframe title="معاينة المشروع" sandbox="allow-scripts" src="${escapeHtml(data.url)}" style="width:100%;height:min(58vh,540px);border:1px solid var(--line);border-radius:14px;background:white"></iframe><div class="button-row"><a class="secondary-button" href="${escapeHtml(data.url)}" download="jarvis-project.html">تنزيل ملف المشروع</a></div><p class="muted">حُفظت نسخة جديدة في creations/. قول «غيّر اللون إلى الأزرق» لتوليد نسخة أخرى مع إبقاء هذه النسخة.</p>`, [{ label: 'إغلاق', onClick: closeDialog }]);
+      logAction('إنشاء مشروع محلي ومعاينته');
+      return true;
+    } catch (error) {
+      showDialog('تعذّر إنشاء المشروع', `<p>${escapeHtml(error.message)}</p><p class="muted">تأكد من تشغيل Ollama محليًا ومن تثبيت نموذج Jarvis المطلوب.</p>`, [{ label: 'إغلاق', onClick: closeDialog }]);
+      return false;
+    }
+  }
+
   function openBrowser() {
-    showDialog('فتح موقع وتجهيز نص', '<p>اكتب رابط الموقع ونصًا اختياريًا. يفتح Jarvis الموقع، ثم يعرض النص لك لتنسخه وتلصقه بنفسك.</p><form id="url-form"><label class="field-label" for="target-url">عنوان الموقع</label><input class="text-field" id="target-url" type="url" required placeholder="https://chatgpt.com"><label class="field-label" for="site-text">النص الذي تريد إدخاله (اختياري)</label><textarea class="text-area" id="site-text" maxlength="4000" placeholder="اكتب النص هنا"></textarea><div class="button-row"><button class="primary-button" type="submit">فتح الموقع</button><button class="secondary-button" id="open-chatgpt" type="button">فتح ChatGPT</button></div></form><p class="muted">الإدخال التلقائي في المواقع يحتاج إلى ربط مساعد سطح مكتب. هذه المرحلة لا تكتب أو ترسل شيئًا داخل الموقع.</p>');
+    showDialog('فتح موقع وتجهيز نص', '<p>اكتب رابط الموقع ونصًا اختياريًا. يفتح جارفس الموقع، ثم يعرض النص لك لتنسخه وتلصقه بنفسك.</p><form id="url-form"><label class="field-label" for="target-url">عنوان الموقع</label><input class="text-field" id="target-url" type="url" required placeholder="https://chatgpt.com"><label class="field-label" for="site-text">النص الذي تريد إدخاله (اختياري)</label><textarea class="text-area" id="site-text" maxlength="4000" placeholder="اكتب النص هنا"></textarea><div class="button-row"><button class="primary-button" type="submit">فتح الموقع</button><button class="secondary-button" id="open-chatgpt" type="button">فتح شات جي بي تي</button></div></form><p class="muted">الإدخال التلقائي في المواقع يحتاج إلى ربط مساعد سطح مكتب. هذه المرحلة لا تكتب أو ترسل شيئًا داخل الموقع.</p>');
     document.getElementById('open-chatgpt').addEventListener('click', () => {
       const opened = openExternal('https://chatgpt.com');
       if (!opened) { sayToast('اسمح بفتح تبويب جديد من المتصفح.'); return; }
-      logAction('فتح ChatGPT بعد ضغط المستخدم');
-      sayToast('فُتح ChatGPT في تبويب جديد');
+      logAction('فتح شات جي بي تي بعد ضغط المستخدم');
+      sayToast('فُتح شات جي بي تي في تبويب جديد');
     });
     document.getElementById('url-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -1269,15 +1362,16 @@
   }
 
   function openBriefing() {
-    showDialog('الملخص التنفيذي', `<p>ملخص حالة Jarvis الحالية على هذا الجهاز:</p><ul class="list"><li>واجهة القيادة: محلية وتفاعلية.</li><li>المحادثة: نموذج محلي للأسئلة بالعربية والإنجليزية.</li><li>الموقع والطقس: بعد إذن الموقع والاتصال بمصدر الطقس.</li><li>الإنترنت: عرض حالة المتصفح وفتح إعدادات شبكة ويندوز.</li><li>واتساب: إعداد مسودة ومراجعتها؛ الإرسال النهائي بضغطك داخل WhatsApp.</li><li>الاستماع الصوتي العربي والتحكم المباشر بالكمبيوتر: لم يكتمل ربطهما بعد.</li></ul>`);
+    showDialog('الملخص التنفيذي', `<p>ملخص حالة جارفس الحالية على هذا الجهاز:</p><ul class="list"><li>واجهة القيادة: محلية وتفاعلية.</li><li>المحادثة: نموذج محلي للأسئلة بالعربية.</li><li>الموقع والطقس: بعد إذن الموقع والاتصال بمصدر الطقس.</li><li>الإنترنت: عرض حالة المتصفح وفتح إعدادات شبكة ويندوز.</li><li>واتساب: إعداد مسودة ومراجعتها؛ الإرسال النهائي بضغطك داخل واتساب.</li><li>الاستماع الصوتي العربي والتحكم المباشر بالكمبيوتر: لم يكتمل ربطهما بعد.</li></ul>`);
   }
 
   function handleAction(action, label) {
     if (action.startsWith('section:')) return sectionDialog(action.slice(8));
-    if (action.startsWith('provider:')) return showDialog(`موفّر ${action.slice(9)}`, `${card('حالة الاتصال', 'غير متصل', 'لن يتصل أي موفّر حتى تختاره ونهيئه بطريقة آمنة.')}<p class="muted">مفتاح Gemini، إن اخترناه، يُحفظ على الجهاز ولا يوضع في الواجهة.</p>`);
+    if (action.startsWith('provider:') && window.JarvisCore) return window.JarvisCore.openProviders(action.slice(9).toLowerCase().replace(/\s+/g, ''));
+    if (action.startsWith('provider:')) return window.JarvisCore ? window.JarvisCore.openProviders() : openProviders();
     if (action === 'info:Location' || action === 'info:Weather') return openLocationWeather();
     if (action === 'info:Network') return openNetworkStatus();
-    if (action.startsWith('info:')) return showDialog(action.slice(5), `${card(action.slice(5), 'غير مربوط', 'لا نعرض حالة طقس أو موقعًا أو شبكة على أنها بيانات حقيقية قبل إضافة مصدر موثوق.')}`);
+    if (action.startsWith('info:')) return showDialog(infoTitles[action.slice(5)] || action.slice(5), `${card(infoTitles[action.slice(5)] || action.slice(5), 'غير مربوط', 'لا نعرض حالة طقس أو موقعًا أو شبكة على أنها بيانات حقيقية قبل إضافة مصدر موثوق.')}`);
     switch (action) {
       case 'tasks': return openTaskDialog();
       case 'new-task': return openTaskDialog();
@@ -1289,9 +1383,12 @@
       case 'search': return openSearchDialog();
       case 'feed': return openFeed();
       case 'settings': return openSettings();
-      case 'providers': return openProviders();
+      case 'providers': return window.JarvisCore ? window.JarvisCore.openProviders() : openProviders();
+      case 'listen': return listenOnce();
+      case 'memory': return window.JarvisCore ? window.JarvisCore.openMemory() : sectionDialog('Memory');
+      case 'capabilities': return window.JarvisCore ? window.JarvisCore.openCapabilities() : sectionDialog('Agents');
       case 'system': return openSystem();
-      case 'monitor': return showDialog('مراقبة الجهاز', `${card('قياسات الكمبيوتر', 'غير متاحة من المتصفح', 'هذه الخلفية تعرض أرقامًا رسومية. للحصول على CPU وRAM والقرص نضيف خدمة ويندوز محلية بعد ذلك.')}`);
+      case 'monitor': return window.JarvisCore ? window.JarvisCore.openSystemDetails() : openSystem();
       case 'browser': return openBrowser();
       case 'self-develop': return openSelfDevelopment();
       case 'workflows':
@@ -1299,65 +1396,31 @@
       case 'focus': return openFocusMode();
       case 'briefing': return openBriefing();
       case 'clock': return showDialog('الوقت المحلي', `<p>الوقت الحالي في الكويت: <strong>${escapeHtml(document.getElementById('live-time').textContent)}</strong></p><p class="muted">تُحدّث الساعة كل ثانية من ساعة الجهاز.</p>`);
-      case 'profile': return showDialog('المشغّل', '<p>وضع المشغّل محلي. لا يوجد تسجيل دخول أو حساب مستخدم داخل Jarvis حتى الآن.</p>');
+      case 'profile': return showDialog('المشغّل', '<p>وضع المشغّل محلي. لا يوجد تسجيل دخول أو حساب مستخدم داخل جارفس حتى الآن.</p>');
       default: logAction(label); sayToast(`${label} — تم فتح هذا القسم`);
     }
   }
 
-  function openQuickMenu() {
-    const actions = [
-      ['المحادثة الصوتية', 'voice'], ['وصف الشاشة', 'screen'], ['التحكم بالأجهزة', 'devices'], ['الطقس والموقع', 'info:Weather'],
-      ['المهام', 'tasks'], ['التقويم', 'calendar'], ['رسالة WhatsApp', 'whatsapp'],
-      ['بحث في الويب', 'search'], ['تطوير Jarvis', 'self-develop']
-    ];
-    const body = document.createElement('div');
-    body.className = 'quick-menu-grid';
-    for (const [label, action] of actions) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'secondary-button';
-      button.textContent = label;
-      button.addEventListener('click', () => { closeDialog(); handleAction(action, label); });
-      body.append(button);
-    }
-    showDialog('أدوات Jarvis', body);
-  }
-
+  document.getElementById('search-open')?.addEventListener('click', openSearchDialog);
   document.getElementById('dialog-close').addEventListener('click', closeDialog);
   document.getElementById('mic-stop').addEventListener('click', stopLocalMic);
-  document.getElementById('fullscreen-toggle').addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch { sayToast('تعذّر تشغيل وضع ملء الشاشة من هذا المتصفح.'); }
-  });
-  document.getElementById('settings-toggle').addEventListener('click', () => handleAction('settings', 'الإعدادات'));
-  document.getElementById('help-toggle').addEventListener('click', () => showDialog('كيف تستخدم Jarvis؟', '<p>اكتب سؤالك بالعربية أو الإنجليزية في الشريط أسفل الشاشة، ثم اضغط سهم الإرسال. للإجابة الصوتية اضغط زر الصوت وفعّل الاستماع بعد اختيار اللغة.</p><div class="consent-box">تتحرك الكرة وتضيء عند الاستماع والتفكير والكلام. المحادثة تمر عبر النموذج المحلي، ولا تُرسل رسائلك إلى خدمة خارجية.</div>'));
-  document.getElementById('chat-mic').addEventListener('click', voiceDialog);
-  document.getElementById('menu-open').addEventListener('click', openQuickMenu);
-  const chatInput = document.getElementById('chat-input');
-  chatInput.addEventListener('input', () => {
-    chatInput.style.height = 'auto';
-    chatInput.style.height = `${Math.min(chatInput.scrollHeight, 150)}px`;
-  });
-  chatInput.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault();
-      document.getElementById('chat-form').requestSubmit();
-    }
-  });
-  document.getElementById('chat-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const question = chatInput.value.trim();
-    if (!question) return;
-    chatInput.value = '';
-    chatInput.style.height = 'auto';
-    runVoiceCommand(question);
-  });
   dialogLayer.addEventListener('click', event => { if (event.target === dialogLayer) closeDialog(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dialogLayer.hidden) closeDialog(); });
-  window.addEventListener('resize', buildHotspots);
-  buildHotspots();
+  document.getElementById('fullscreen-toggle')?.addEventListener('click', toggleFullscreen);
+  window.JarvisHost = {
+    localTasks, localEvents, localWorkflows,
+    saveLocalCollection, openExternal, sayToast, logAction, handleAction, escapeHtml, showDialog, closeDialog, card,
+    weatherDescription, refreshCounts, toggleFullscreen, setMicMessage, openDeviceControl, runDeviceAction, createProject,
+    speak: text => {
+      const arabicCount = (String(text).match(/[\u0600-\u06FF]/g) || []).length;
+      const englishCount = (String(text).match(/[A-Za-z]/g) || []).length;
+      speakJarvis(text, englishCount > arabicCount ? 'en-US' : 'ar-SA');
+    },
+    stopMic: stopLocalMic
+  };
+  bindActions();
+  refreshCounts();
+  setInterval(refreshCounts, 2000);
   updateClock();
   setInterval(updateClock, 1000);
 })();
